@@ -49,6 +49,8 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
   - Completion is the one bold, rewarding moment: the magic circle, a quest turning in, Nightfall.
   - Ambient motion is rare and unhurried (a shooting star every 5–10 s on free sky). "A lot of movement for no reason" was rejected.
   - Reduced motion is always respected.
+- **For screens of figures, readability decides.** On the finance screen (2026-12-01) he picked the plainest of four directions, a newspaper's markets pages, over three he called "really fun and cool", because "the stats display best" there. He also asked for trends.
+- **A state shown only by its material needs a label the first time.** He loved the ledger's look, but couldn't tell pencil (Claude's guess), ink (confirmed) and a red strike-through (taken back) apart, or what "as pencilled" meant.
 - **Legibility wins over effect.** He rejected:
   - a shadow that "ends up obscuring text";
   - chip text "a lil too small";
