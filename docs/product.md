@@ -111,9 +111,25 @@ His worry is that his money isn't going up.
 - retirement;
 - nearer: a washing machine and a wet vacuum.
 
+**Needed purchases are planned, not wishlisted** (2026-12-01). The washing machine and wet vacuum each get a rough price. Part of each month's savings is set aside toward them, and buying them doesn't count against discretionary. The cooling-off wait is for wants.
+
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
 - and, he agreed, how soon a goal is reached if he spends less (say, food cut by $100 a month), and how many months he could live without a salary.
+
+## Claude's part
+
+**Decided (2026-12-01):**
+- **Claude's jobs, all four offered:**
+  - answer his questions from his real data;
+  - categorise the charges the bot can't tell, so he's asked only when Claude is unsure too;
+  - write a short monthly review;
+  - catch odd things: duplicates, a subscription that went up, a forgotten one, a payback that never came.
+- **And, in his words:** "clean up potential bookkeeping issues", and "help me spot expenditures i can cut".
+- **Claude sees transactions, not documents.** Charges, merchants, amounts and totals may go to Anthropic's API. Statements and payslips are parsed on his servers and never sent whole.
+- **Claude may set categories on its own,** and he can fix them. Everything else (adding or deleting entries, splits, caps) waits for his OK on the bot.
+
+**Claude patches the platform too.** "On a meta level i find that having you able to patch the platform according to my needs is helpful too. 'this feature is giving friction' etc." The platform is meant to keep changing as he uses it.
 
 ## Why not Actual Budget
 
@@ -150,12 +166,7 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 **Getting data in**
 - Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, and his payslip (PDF). Which kinds of receipts, if any? Samples go in `~/finance-samples` on the ODROID.
 - Does the moomoo investment come off the card or a bank account?
-- Is sending a document to Claude's API acceptable, or should all parsing stay on his servers?
 - Manual entry is on the bot. The scheduler already runs `BipBeepBot`: share it, or give finances a bot of its own?
-
-**Claude's part**
-- What should "stepping in" look like: categorising, catching mistakes, answering questions, a monthly review, reminders?
-- What may Claude change on its own, and what waits for his OK?
 
 **The first slice**
 - What's the smallest thing he'd use next week, end to end, on his real data?
