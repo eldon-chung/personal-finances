@@ -11,8 +11,8 @@ Every charge is sorted the day it happens, the bot tells him what's left under e
 | | |
 | --- | --- |
 | Users | Eldon only (2026-12-01) |
-| Runs on | The OptiPlex, once built. Its data is backed up nightly to the ODROID (2026-12-01) |
-| Developed on | The ODROID, while the OptiPlex waits for its reinstall |
+| Runs on | The ODROID first, beside its development, and the OptiPlex once that's reinstalled (2026-12-01). On the ODROID its data sits on `/drive`, under the snapshots. On the OptiPlex, the ODROID will pull it nightly |
+| Developed on | The ODROID |
 | Reached at | Over the tailnet, like his other apps. The name isn't chosen |
 | Devices | Day to day, the bot on his Android phone. The screens aren't settled: his other apps are used on desktop in Firefox, and the scheduler on his phone too |
 
@@ -71,11 +71,12 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 
 **Before and after.** It "should stop me before I spend but also show my expenditures".
 
-**Logging:** he suggested his Telegram bot, `BipBeepBot` (the scheduler's), to help log expenses. **Decided (2026-12-01): finances shares it for now,** rather than having a bot of its own ("lazy to manage 2 separate API keys").
+**Logging:** he suggested his Telegram bot, `BipBeepBot` (the scheduler's), to help log expenses. The interview first decided to share it ("lazy to manage 2 separate API keys"). **Decided in the stack session (2026-12-01): finances has a bot of its own** after all. Telegram lets only one program read a bot's messages, and sharing would have meant rewiring the scheduler's bot.
 
 **Decided (2026-12-01):**
 - **The "before" is a cooling-off wishlist.** Anything over an amount he sets goes on a wishlist instead of being bought. After a wait, the bot asks whether he still wants it. The amount and the wait aren't set yet. Offered and not picked: budget left pushed to him, a "can I afford this?" check, a warning near a limit.
-- **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the likely source. His phone is Android, so they can be forwarded to the platform automatically.
+- **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the source.
+- **He shares UOB's texts to the bot by hand** (decided 2026-12-01, in the stack session). Offered and not picked: an SMS-to-URL app from F-Droid that forwards them automatically, and Tasker or MacroDroid. So a charge is same-day only when he shares its text; the statement import catches the rest.
 - **Budget by a few caps, not envelopes.** In his words: "a reasonable amount spent on food, and reasonable amount on groceries, the rest are more or less fixed and the remainder should go into savings."
 - **Three caps: food, groceries, and discretionary** (his name) for everything else that isn't fixed: gear, books, clothes, going out. The wishlist catches the big discretionary buys. The cap catches the many small ones.
 - **Caps start from what he actually spent** over the last few months, shown to him first. He sets them from there ("likely i'll be sad seeing the numbers").
@@ -133,6 +134,7 @@ His worry is that his money isn't going up.
   - catch odd things: duplicates, a subscription that went up, a forgotten one, a payback that never came.
 - **And, in his words:** "clean up potential bookkeeping issues", and "help me spot expenditures i can cut".
 - **Claude sees transactions, not documents.** Charges, merchants, amounts and totals may go to Anthropic's API. Statements and payslips are parsed on his servers and never sent whole.
+- **The app calls Claude with his own API key** (decided 2026-12-01, in the stack session), billed apart from his Claude subscription. A charge the rules can't place goes to Claude as it arrives, and the bot asks him only when Claude is unsure too. Offered and not picked: no API, with Claude helping only in Claude Code sessions.
 - **Claude may set categories on its own,** and he can fix them. Everything else (adding or deleting entries, splits, caps) waits for his OK on the bot.
 
 **Claude patches the platform too.** "On a meta level i find that having you able to patch the platform according to my needs is helpful too. 'this feature is giving friction' etc." The platform is meant to keep changing as he uses it.
@@ -161,8 +163,8 @@ Read from scrambled copies only (see "How the parsers get built").
 **Decided (2026-12-01): live caps.**
 1. His last 3 months of UOB statements (card and bank) are read on his servers. Charges are categorised, with Claude helping on the unclear ones.
 2. He sees them by month and category, and sets the food, groceries and discretionary caps.
-3. UOB's SMS are forwarded from his phone, so card charges land the same day.
-4. On `BipBeepBot` he logs PayLah payments and asks "how much is left in food?". After he logs, it says what's left.
+3. He shares UOB's texts to the bot, so card charges land the same day.
+4. On the bot he logs PayLah payments and asks "how much is left in food?". After he logs, it says what's left.
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
@@ -186,15 +188,18 @@ What went wrong, in his words (2026-12-01): "having to assign was kinda annoying
 
 So: no assigning every dollar, and no envelopes.
 
-## Proposed, for the stack session
+## The stack (2026-12-01)
 
-Claude's suggestions from 2026-12-01. The interview confirmed the first two in effect; the rest are for the stack session.
+Settled in the stack session. Eldon decided where it runs, the bot, the texts and the API key (above). The rest follows his other apps.
 
-- **One foundation, four views.** Accounts, and the transactions, balances and holdings in them, feed all four areas. Build order: the foundation and getting data in first (where Actual Budget lost him), then spending, net worth, investments, and planning last. The first slice follows it.
-- **Parsers by kind, all on his servers.** His statements, his payslip and UOB's SMS have fixed layouts, so plain code reads them reliably and for free. Receipts vary, but they're documents, so they're read on his servers too (decided 2026-12-01: Claude sees transactions, not documents).
-- **Claude through an MCP server.** The platform offers a few tools (look up spending, fix categories, add an entry, run a projection). Claude Code on any of his machines on the tailnet acts through the app's own rules instead of editing the database. Changes Claude suggests wait for his OK, like the media manager's delete buttons. Claude in the browser or phone app can't reach it: as far as Claude knows, those connectors connect from Anthropic's side, and his servers aren't on the internet.
-- **A thin first slice he uses within days,** then rounds, as with his designs: using it shows what matters faster than planning all four areas up front.
-- **Sharing `BipBeepBot`.** Telegram lets only one program poll a bot, so either the scheduler hands finance messages on to this app, or the bot moves into a small service both apps use.
+- **The media manager's shape:** TypeScript on Node 26, which runs it directly with no build step on the server. Fastify serves the API and the built web app (React with Vite, and hand-rolled CSS). One container, and tests with `node --test`.
+- **SQLite** through Node's built-in `node:sqlite`. It's one user and little data, so there's no database container, and backing it up means copying one file.
+- **One foundation, four views.** Accounts, and the transactions, balances and holdings in them, feed all four areas. Build order: getting data in first (where Actual Budget lost him), then spending, net worth, investments, and planning last.
+- **Parsers by kind, all on his servers.** Statements are read through `pdftotext -layout`, the tool the scrambler uses, so a parser sees what its scrambled copy shows, unmasked. UOB's texts arrive as text on the bot.
+- **The bot** is the app's own (above). It long-polls Telegram, which needs no way in from the internet, and answers only his chat.
+- **Claude through an MCP server** in the same app, after the import works. A few tools (look up spending, fix categories, add an entry, run a projection) let Claude Code on any of his machines on the tailnet act through the app's own rules instead of editing the database. Changes Claude suggests wait for his OK on the bot. Claude in the browser or the phone app can't reach it: as far as Claude knows, those connectors connect from Anthropic's side, and his servers aren't on the internet.
+- **A thin first slice he uses within days,** then rounds, as with his designs.
+- **Statements come in through the app's page,** over the tailnet. Sending them to the bot would put whole statements on Telegram's servers, so that waits for his say.
 
 ## Open questions
 
