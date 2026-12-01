@@ -87,6 +87,10 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 
 **Savings** is what's left in UOB plus what goes to moomoo. In his head moomoo counts as savings. There's no separate savings account, so the platform has to work savings out: what came in, minus what was spent.
 
+**Each charge counts once** (2026-12-01):
+- A card charge arrives twice: by SMS on the day, and on the card statement later. The two are matched by date and amount and kept as one.
+- The UOB bank statement shows the card bill as one lump "CC payment". That's paying the card, not spending, because the charges in it are already counted.
+
 ## Net worth
 
 His worry is that his money isn't going up.
@@ -148,7 +152,12 @@ A payout pays back a medical charge the way a friend's PayLah pays back a meal, 
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
-**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out.
+**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand.
+
+**How the parsers get built: from scrambled copies** (decided 2026-12-01). Claude has to see a statement's layout to write its parser, but his statements stay off Anthropic's API.
+- A script on the ODROID turns each sample into text. Every digit becomes 9 and every letter a or A, except a short list of label words (Date, Description, Amount, Balance, CR).
+- Claude reads only the scrambled copy, never the original. That shows the layout, the columns, the date format, and how credits and wrapped lines look, without any merchants, amounts or names.
+- The parser then runs on the real statements on his server and checks itself against each statement's own totals. Only pass or fail, and counts, come back to Claude.
 
 **Next:** design directions and the stack, each in its own session.
 
