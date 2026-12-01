@@ -131,6 +131,8 @@ His worry is that his money isn't going up.
 
 **Claude patches the platform too.** "On a meta level i find that having you able to patch the platform according to my needs is helpful too. 'this feature is giving friction' etc." The platform is meant to keep changing as he uses it.
 
+**A backlog on the bot** (2026-12-01). He logs feature ideas and friction on the bot when they come up. Next time he opens Claude in a terminal, Claude works through the backlog. Or he opens Claude and says it straight away.
+
 ## Why not Actual Budget
 
 He ran Actual Budget on the OptiPlex until 2026-11-28. It didn't stick:
