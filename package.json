@@ -1,0 +1,21 @@
+{
+  "name": "personal-finances",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev:server": "node --env-file-if-exists=.env --watch server/main.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "node server/main.ts",
+    "check": "node tools/check.ts",
+    "test": "node --test 'server/**/*.test.ts'",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

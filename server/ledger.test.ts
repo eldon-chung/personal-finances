@@ -1,0 +1,144 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { openDb, type Db } from "./db.ts";
+import { importStatement, importText, logEntry, monthSpending, payeeKey, payeeOf, setCategory, type Txn } from "./ledger.ts";
+import { parseUobStatement } from "./parse/uob-statement.ts";
+import { parseUobText } from "./parse/uob-sms.ts";
+import { BANK, CARD } from "./parse/fixtures.ts";
+
+const fresh = () => openDb(":memory:");
+const txns = (db: Db) => db.prepare("select * from txns order by id").all() as unknown as Txn[];
+const byPayee = (db: Db, p: string) => txns(db).filter((t) => t.payee.startsWith(p));
+const text = (db: Db, raw: string) => importText(db, parseUobText(raw)!);
+const cardText = (amount: string, date: string, at: string) =>
+  `A transaction of SGD ${amount} was made with your UOB Card ending 4444 on ${date} at ${at}. If unauthorised, call 24/7 Fraud Hotline now`;
+const paynowText = (amount: string, to: string, when: string) =>
+  `You made a PayNow transfer of SGD ${amount} to ${to} (UEN ending 123A) on your a/c ending 7890 at 9:41PM SGT, ${when}. If unauthorised, call UOB 24/7 Fraud Hotline.`;
+
+test("payee names and keys", () => {
+  assert.equal(payeeOf("KOPI CORNER Singapore SG"), "KOPI CORNER");
+  assert.equal(payeeOf("TEST GROCER PTE LTD SINGAPORE SG"), "TEST GROCER PTE LTD");
+  assert.equal(payeeOf("WEBSHOP.COM WEBSHOP.COM US"), "WEBSHOP.COM WEBSHOP.COM");
+  assert.equal(payeeOf("THE COFFEE CO"), "THE COFFEE CO");
+  assert.equal(payeeKey("BUS/MRT 123456789 Singapore SG"), payeeKey("BUS/MRT 987654321 SINGAPORE SG"));
+  assert.equal(payeeKey("GRAB* A-8C12XYZ Singapore SG"), "GRAB");
+});
+
+test("a card download: kinds, and importing it again changes nothing", () => {
+  const db = fresh();
+  const r = importStatement(db, parseUobStatement(CARD));
+  assert.deepEqual([r.added, r.matched, r.known], [10, 0, 0]);
+  const kinds = Object.fromEntries(txns(db).map((t) => [t.payee.split(" ")[0], t.kind]));
+  assert.equal(kinds.KOPI, "spend");
+  assert.equal(kinds.PAYMT, "transfer");
+  assert.equal(kinds.TEST === "spend" || kinds.TEST === "refund", true);
+  assert.equal(byPayee(db, "TEST REFUND")[0]!.kind, "refund");
+  assert.equal(byPayee(db, "KOPI")[0]!.status, "pending");
+  assert.equal(byPayee(db, "TEST GROCER")[0]!.status, "posted");
+  const again = importStatement(db, parseUobStatement(CARD));
+  assert.deepEqual([again.added, again.matched, again.known], [0, 0, 10]);
+  assert.equal(txns(db).length, 10);
+});
+
+test("a text shared first, then its statement line: one charge", () => {
+  const db = fresh();
+  const t = text(db, cardText("56.70", "27/11/26", "TEST GROCER PTE LTD"));
+  assert.equal(t.status, "added");
+  const r = importStatement(db, parseUobStatement(CARD));
+  assert.deepEqual([r.added, r.matched], [9, 1]);
+  const g = byPayee(db, "TEST GROCER");
+  assert.equal(g.length, 1);
+  assert.deepEqual([g[0]!.id, g[0]!.status, g[0]!.posted, g[0]!.payee], [t.txnId, "posted", "2026-11-28", "TEST GROCER PTE LTD"]);
+});
+
+test("a statement first, then the text: one charge; the same text again is known", () => {
+  const db = fresh();
+  importStatement(db, parseUobStatement(CARD));
+  const raw = cardText("4.20", "29/11/26", "KOPI CORNER");
+  assert.equal(text(db, raw).status, "matched");
+  assert.equal(text(db, raw).status, "known");
+  assert.equal(byPayee(db, "KOPI").length, 1);
+  assert.equal(txns(db).length, 10);
+});
+
+test("a text a day off still matches; another merchant or amount doesn't", () => {
+  const db = fresh();
+  importStatement(db, parseUobStatement(CARD));
+  assert.equal(text(db, cardText("56.70", "26/11/26", "TEST GROCER PTE LTD")).status, "matched");
+  assert.equal(text(db, cardText("7.50", "02/10/26", "OTHER NOODLES")).status, "added");
+  assert.equal(text(db, cardText("7.60", "02/10/26", "NOODLE HOUSE")).status, "added");
+});
+
+test("a pending charge becomes posted when a later download has it", () => {
+  const db = fresh();
+  importStatement(db, parseUobStatement(CARD));
+  const later = CARD.replace(
+    "29 November                     KOPI CORNER Singapore SG                                      SGD                    4.20\n2026\n",
+    "29 November     30 November     KOPI CORNER Singapore SG                                      SGD                    4.20\n2026            2026            Ref No: 12345678901234567890200\n",
+  );
+  const r = importStatement(db, parseUobStatement(later));
+  assert.deepEqual([r.added, r.matched, r.known], [0, 1, 9]);
+  const k = byPayee(db, "KOPI");
+  assert.equal(k.length, 1);
+  assert.deepEqual([k[0]!.status, k[0]!.posted], ["posted", "2026-11-30"]);
+});
+
+test("the same charge twice on one statement stays two charges, and re-importing keeps two", () => {
+  const db = fresh();
+  const twice = CARD.replace(
+    "02 Oct 2026       03 Oct 2026      NOODLE HOUSE",
+    "02 Oct 2026       03 Oct 2026      NOODLE HOUSE Singapore SG                                     SGD                    7.50\n                                   Ref No: 12345678901234567890127\n02 Oct 2026       03 Oct 2026      NOODLE HOUSE",
+  );
+  importStatement(db, parseUobStatement(twice));
+  assert.equal(byPayee(db, "NOODLE").length, 2);
+  importStatement(db, parseUobStatement(twice));
+  assert.equal(byPayee(db, "NOODLE").length, 2);
+});
+
+test("the bank: kinds, and a PayNow text matched to its line", () => {
+  const db = fresh();
+  assert.equal(text(db, paynowText("40.00", "SOME SHOP PTE LTD", "28 Nov 26")).status, "added");
+  const r = importStatement(db, parseUobStatement(BANK));
+  assert.deepEqual([r.added, r.matched], [3, 1]);
+  const all = txns(db);
+  assert.equal(all.length, 4);
+  const pn = all.find((t) => t.payee === "SOME SHOP PTE LTD")!;
+  assert.deepEqual([pn.kind, pn.amount, pn.status], ["spend", -4000, "posted"]);
+  assert.equal(all.find((t) => t.description.startsWith("Bill Payment"))!.kind, "transfer");
+  assert.equal(all.find((t) => t.description.includes("Salary Payment"))!.kind, "income");
+  assert.equal(all.find((t) => t.description.startsWith("Interest"))!.kind, "income");
+});
+
+test("moomoo's direct debit is investing", () => {
+  const db = fresh();
+  const s = parseUobStatement(BANK.replace("Bill Payment Card payment mBK-UOB                 1,000.00", "Direct Debit-FAST                                 1,000.00").replace("Card 4111222233334444", "MOOMOO FINANCIAL SG"));
+  importStatement(db, s);
+  assert.equal(txns(db).find((t) => t.description.startsWith("Direct Debit"))!.kind, "invest");
+});
+
+test("categories: Eldon's choice teaches the payee, Claude can't overrule him", () => {
+  const db = fresh();
+  importStatement(db, parseUobStatement(CARD));
+  const g = byPayee(db, "TEST GROCER")[0]!;
+  setCategory(db, g.id, "groceries", "eldon");
+  // A new charge at the same grocer gets the rule
+  const t = text(db, cardText("12.00", "30/11/26", "TEST GROCER PTE LTD"));
+  const n = txns(db).find((x) => x.id === t.txnId)!;
+  assert.deepEqual([n.category, n.category_by], ["groceries", "rule"]);
+  // Claude's opinion doesn't replace his
+  assert.equal(setCategory(db, g.id, "food", "claude"), 0);
+  assert.equal(txns(db).find((x) => x.id === g.id)!.category, "groceries");
+});
+
+test("what's left under a cap this month, refunds taken off", () => {
+  const db = fresh();
+  importStatement(db, parseUobStatement(CARD));
+  db.prepare("insert into caps (category, amount) values ('food', 30000)").run();
+  for (const p of ["KOPI", "NOODLE", "TEST REFUND"]) setCategory(db, byPayee(db, p)[0]!.id, "food", "eldon");
+  logEntry(db, { account: "wallet", date: "2026-11-30", amount: 1250, payee: "chicken rice", category: "food", key: "bot:1" });
+  logEntry(db, { account: "wallet", date: "2026-11-30", amount: 1250, payee: "chicken rice", category: "food", key: "bot:1" });
+  const nov = monthSpending(db, "2026-11").find((x) => x.category === "food")!;
+  assert.deepEqual([nov.spent, nov.cap, nov.left], [420 + 1250, 30000, 30000 - 1670]);
+  const oct = monthSpending(db, "2026-10").find((x) => x.category === "food")!;
+  assert.equal(oct.spent, 750 - 1200);
+});
