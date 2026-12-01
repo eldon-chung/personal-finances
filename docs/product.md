@@ -101,7 +101,19 @@ His worry is that his money isn't going up.
 
 - **moomoo:** mostly recurring buys into ETFs, held in USD.
 - **Just the total,** in SGD, for now (2026-12-01).
+- **Monthly is fresh enough:** the total comes from moomoo's monthly statement (2026-12-01).
 - **Trading:** he wants to learn it, but it's "very far on the horizon, still educating myself". Nothing is built for it now.
+
+## Planning ahead
+
+**What he's saving toward** (2026-12-01):
+- a home: a resale flat or a condo;
+- retirement;
+- nearer: a washing machine and a wet vacuum.
+
+**"What if" questions** he wants answered:
+- what the moomoo money grows to;
+- and, he agreed, how soon a goal is reached if he spends less (say, food cut by $100 a month), and how many months he could live without a salary.
 
 ## Why not Actual Budget
 
@@ -132,11 +144,8 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 **Net worth**
 - CPF, once he has it.
 
-**Investments**
-- Where moomoo's total comes from, and how fresh it needs to be.
-
 **Planning ahead**
-- Which goals, over what horizon? Which "what if" questions?
+- Rough timing for the home, and the retirement age he has in mind. Built last, so this can wait.
 
 **Getting data in**
 - Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, and his payslip (PDF). Which kinds of receipts, if any? Samples go in `~/finance-samples` on the ODROID.
