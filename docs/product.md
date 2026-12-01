@@ -13,7 +13,7 @@ Every charge is sorted the day it happens, the bot tells him what's left under e
 | Users | Eldon only (2026-12-01) |
 | Runs on | The ODROID first, beside its development, and the OptiPlex once that's reinstalled (2026-12-01). On the ODROID its data sits on `/drive`, under the snapshots. On the OptiPlex, the ODROID will pull it nightly |
 | Developed on | The ODROID |
-| Reached at | Over the tailnet, like his other apps. The name isn't chosen |
+| Reached at | `https://ledger.lyena.top`, over the tailnet like his other apps (named 2026-12-01). Its own Porkbun A record points at the ODROID while the app runs there |
 | Devices | Day to day, the bot on his Android phone. The screens aren't settled: his other apps are used on desktop in Firefox, and the scheduler on his phone too |
 
 ## What he wants (2026-12-01)
@@ -156,6 +156,12 @@ Read from scrambled copies only (see "How the parsers get built").
 - **UOB texts him for PayNow payments too,** above some threshold he doesn't know. The SMS therefore miss small payments. He'll review what they miss himself (2026-12-01). When he imports a UOB download, anything that matches no SMS and no bot entry is listed for him to review.
 - **PayNow SMS differ from card SMS:** "You made a PayNow transfer of SGD … to …". The date is written like "13 Nov 26", with a time. The recipient is cut to about 20 characters, followed by a tail such as "(UEN ending …)".
 - **The SMS gives the merchant as the card statement does,** less its location suffix. An SMS and its statement line match on amount, date and merchant.
+- **The card download holds more than its stated period:** entries go back about two months before the "Statement Period" in its header (checked 2026-12-01). An import goes by the entries' own dates.
+- **The card's "Statement Balance" isn't a sum of the download's lines.** It's likely the last bill, which includes charges from before the download starts. So the card is checked line by line (every dated line read, no line left over), and its payments against the bank's card bill payments: all 5 in the bank download's dates match, same amount, same day or a day apart (2026-12-01).
+- **The bank download checks itself:** each entry's balance is the one before it plus its amount, and that holds on all 33 entries (2026-12-01).
+- **A card reference can repeat:** the same charge twice (same date, amount and reference) appears as two lines. They're kept as two, told apart by their order in the download.
+- **Card credits without a reference are card payments, or cash rebates** (income). Credits with one are refunds.
+- **The year wraps:** a long month name pushes the year onto the next line, under its date, for either date or both.
 - **His payslip sometimes has a health-benefit reimbursement line** for claims he files. It's dropped from the scrambled copies before anything else, at his request. It pays back medical spending, so it belongs with insurance claims (below).
 
 ## The first slice
@@ -175,7 +181,7 @@ Read from scrambled copies only (see "How the parsers get built").
 - Claude reads only the scrambled copy, never the original. That shows the layout, the columns, the date format, and how credits and wrapped lines look, without any merchants, amounts or names.
 - The parser then runs on the real statements on his server and checks itself against each statement's own totals. Only pass or fail, and counts, come back to Claude.
 
-**Next:** the stack and the parsers, then design directions on his real transactions, each in its own session (see `CLAUDE.md`).
+**Built in the stack session (2026-12-01):** the parsers, the import with its matching, Claude's categorising, the bot and the API, for `ledger.lyena.top`, with a bare upload page until the design session. **Next:** design directions on his real transactions for the screen and the bot's replies, then the MCP server (see `CLAUDE.md`).
 
 ## Why not Actual Budget
 
@@ -203,9 +209,12 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 ## Open questions
 
+**Categories**
+- Claude added two uncapped categories to his five (2026-12-01, for him to confirm): **Health** (clinics, pharmacy), so a doctor's visit doesn't eat into discretionary, and **Tax** (IRAS), since income tax sits outside the caps. All seven can be renamed or changed later.
+
 **Spending**
 - The wishlist's amount and wait.
-- Refunds, and transfers between his own accounts (UOB, DBS, moomoo): they shouldn't count as spending or income.
+- Transfers between UOB and DBS shouldn't count as spending or income; no DBS data is in yet. Settled (2026-12-01): refunds come off their category's spending, paying the card is a transfer on both sides, and the moomoo debit is investing.
 
 **Net worth**
 - CPF, once he has it.
@@ -216,6 +225,8 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 **Getting data in**
 - Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
+- A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
+- PayLah top-ups, if they come from UOB, are a transfer, not spending. How he tops it up isn't known yet.
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
