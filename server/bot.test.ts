@@ -35,17 +35,17 @@ test("a shared text nobody can place: he's asked, picks, and hears what's left",
   const r = rig();
   r.db.prepare("insert into caps (category, amount) values ('food', 30000)").run();
   await r.msg(KOPI(ddmmyy(today())));
-  assert.match(r.said().at(-1)!, /KOPI CORNER, \$4\.20: which is it\?/);
+  assert.match(r.said().at(-1)!, /^<pre>KOPI CORNER {13}4\.20\n\w{3} \d+ \w{3}<\/pre>\nWhich is it\?$/);
   const food = r.buttons().find((b) => b.text === "Food")!;
   await r.press(food.callback_data);
-  assert.match(r.said().at(-1)!, /KOPI CORNER, \$4\.20 · Food\n\$295\.80 left in Food/);
+  assert.match(r.said().at(-1)!, /^<pre>KOPI CORNER {13}4\.20\nFOOD\n-{28}\n░{28}\nLEFT {18}295\.80\nOF {20}300\.00<\/pre>$/);
 
   // The same text again
   await r.msg(KOPI(ddmmyy(today())));
   assert.match(r.said().at(-1)!, /Already have that one/);
   // Next time at the same place, the rule knows
   await r.msg(KOPI(ddmmyy(today())).replace("4.20", "5.00"));
-  assert.match(r.said().at(-1)!, /KOPI CORNER, \$5\.00 · Food\n\$290\.80 left in Food/);
+  assert.match(r.said().at(-1)!, /^<pre>KOPI CORNER {13}5\.00\nFOOD[\s\S]*LEFT {18}290\.80\n/);
 });
 
 test("logging PayLah, Claude placing it, then undo", async () => {
@@ -55,7 +55,7 @@ test("logging PayLah, Claude placing it, then undo", async () => {
   };
   const r = rig(ask);
   await r.msg("12.50 chicken rice");
-  assert.match(r.said().at(-1)!, /chicken rice, \$12\.50 · Food\n\$12\.50 on Food this month/);
+  assert.match(r.said().at(-1)!, /^<pre>CHICKEN RICE {11}12\.50\nFOOD {18}PAYLAH\n-{28}\nTHIS MONTH {13}12\.50<\/pre>$/);
   const t = r.db.prepare("select * from txns").get() as unknown as Txn;
   assert.deepEqual([t.status, t.category_by, t.amount], ["logged", "claude", -1250]);
   await r.press(r.buttons().find((b) => b.text === "Undo")!.callback_data);
@@ -66,9 +66,9 @@ test("what's left, and things it doesn't follow", async () => {
   const r = rig();
   r.db.prepare("insert into caps (category, amount) values ('food', 30000), ('groceries', 20000)").run();
   await r.msg("/left");
-  assert.equal(r.said().at(-1), "$300.00 left in Food\n$200.00 left in Groceries\n$0.00 on Discretionary this month");
+  assert.match(r.said().at(-1)!, /^<pre>\w{3} \d+ \w{3}\n-{28}\nFOOD {18}300\.00\n░{28}\nGROCERIES {13}200\.00\n░{28}\nDISCRETIONARY {11}0\.00\n {18}THIS MONTH\n={28}\nLEFT IN ALL {11}500\.00<\/pre>$/);
   await r.msg("how much is left in groceries?");
-  assert.equal(r.said().at(-1), "$200.00 left in Groceries");
+  assert.match(r.said().at(-1)!, /GROCERIES {13}200\.00\n░{28}<\/pre>$/);
   await r.msg("hello");
   assert.match(r.said().at(-1)!, /didn't follow/);
 });

@@ -10,9 +10,9 @@
 
 import type { Db } from "./db.ts";
 import { categorise, keyRefused, type Ask } from "./claude.ts";
-import { importText, logEntry, monthSpending, setCategory, type Txn } from "./ledger.ts";
+import { importText, logEntry, monthSpending, payeeName, setCategory, type Txn } from "./ledger.ts";
 import { parseUobTexts } from "./parse/uob-sms.ts";
-import { HELP, esc, leftLine, leftView, money, readEntry, readLeft } from "./bot-text.ts";
+import { HELP, askSlip, chargeSlip, esc, leftView, money, readEntry, readLeft, type SlipCharge } from "./bot-text.ts";
 import { thisMonth, today } from "./clock.ts";
 
 interface TgMessage {
@@ -146,7 +146,7 @@ export class Bot {
     }
 
     const left = readLeft(text, this.cats());
-    if (left) return this.send(leftView(monthSpending(this.db, thisMonth()), left));
+    if (left) return this.send(leftView(monthSpending(this.db, thisMonth()), left, today()));
 
     const e = readEntry(text);
     if (e && "error" in e) return this.send(e.error, undefined, m.message_id);
@@ -174,16 +174,25 @@ export class Bot {
       }
       t = this.txn(txnId);
     }
-    const what = `${esc(t.payee)}, ${t.amount == null ? `${t.foreign_currency} ${money(t.foreign_amount!)}` : money(-t.amount)}`;
-    if (!t.category) {
-      return this.send(`${what}: which is it?`, this.categoryButtons(txnId, guess, logged), replyTo);
-    }
+    const c = this.slipCharge(t);
+    if (!t.category) return this.send(askSlip(c, this.catName(guess ?? t.guess)), this.categoryButtons(txnId, guess ?? t.guess ?? undefined, logged), replyTo);
     const s = monthSpending(this.db, t.date.slice(0, 7)).find((x) => x.category === t.category)!;
-    return this.send(`${what} · ${esc(s.name)}\n${leftLine(s)}`, this.afterButtons(txnId, logged), replyTo);
+    return this.send(chargeSlip(c, s), this.afterButtons(txnId, logged), replyTo);
   }
 
   private txn(id: number) {
-    return this.db.prepare("select * from txns where id = ?").get(id) as unknown as Txn;
+    return this.db.prepare("select t.*, a.kind as account from txns t join accounts a on a.id = t.account_id where t.id = ?").get(id) as unknown as Txn & { account: string };
+  }
+
+  /** A charge as its slip shows it. */
+  private slipCharge(t: Txn & { account: string }): SlipCharge {
+    const amount = t.amount == null ? `${t.foreign_currency} ${money(t.foreign_amount!).replace("$", "")}` : money(-t.amount).replace("$", "");
+    const via = t.status === "logged" ? (t.account === "cash" ? "CASH" : "PAYLAH") : undefined;
+    return { payee: t.status === "logged" ? t.payee : payeeName(t.payee), amount, date: t.date, via };
+  }
+
+  private catName(key: string | null | undefined) {
+    return key ? this.cats().find((c) => c.key === key)?.name : undefined;
   }
 
   private categoryButtons(txnId: number, guess: string | undefined, logged: boolean): Buttons {
@@ -208,18 +217,18 @@ export class Bot {
     if (!t || !msg) return;
     const edit = (text: string, buttons?: Buttons) =>
       this.tg("editMessageText", { chat_id: this.chatId, message_id: msg.message_id, text, parse_mode: "HTML", ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}) });
-    const what1 = `${esc(t.payee)}, ${t.amount == null ? `${t.foreign_currency} ${money(t.foreign_amount!)}` : money(-t.amount)}`;
+    const c = this.slipCharge(t);
     const logged = t.status === "logged";
 
-    if (what === "pick") return edit(`${what1}: which is it?`, this.categoryButtons(id, t.category ?? undefined, logged));
+    if (what === "pick") return edit(askSlip(c, this.catName(t.category ?? t.guess)), this.categoryButtons(id, t.category ?? t.guess ?? undefined, logged));
     if (what === "cat" && key) {
       setCategory(this.db, id, key, "eldon");
       const s = monthSpending(this.db, t.date.slice(0, 7)).find((x) => x.category === key)!;
-      return edit(`${what1} · ${esc(s.name)}\n${leftLine(s)}`, this.afterButtons(id, logged));
+      return edit(chargeSlip(c, s), this.afterButtons(id, logged));
     }
     if (what === "undo" && logged) {
       this.db.prepare("delete from txns where id = ? and status = 'logged'").run(id);
-      return edit(`<s>${what1}</s>`);
+      return edit(`<s>${esc(c.payee)}, ${esc(c.amount)}</s>`);
     }
   }
 }
