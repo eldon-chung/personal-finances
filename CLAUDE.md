@@ -4,9 +4,9 @@ Personal finances: a platform Eldon is building with Claude to track his spendin
 
 ## Next sessions
 
-1. **Design directions** on his real transactions: the slice's screen (spending by month and category, and setting the three caps) and the bot's replies. Transactions may be shown to Claude ("transactions, not documents"). Read `docs/designing-for-eldon.md` first. React with Vite goes in then (the stack in `docs/product.md`); the bare page in `server/page.ts` is scaffolding, deleted when the screen lands.
+1. **Design directions** on his real transactions: the slice's screen (spending by month and category, sorting what's unsorted, and setting the three caps) and the bot's replies. **Sorting is part of the screen** (Eldon, 2026-12-01), not a bot command first: 214 charges Claude was unsure of wait there, from 64 payees (the top 10 cover 140), and one answer per payee sorts all its charges. The caps come after, from what he actually spent. Transactions may be shown to Claude ("transactions, not documents"). Read `docs/designing-for-eldon.md` first. React with Vite goes in then (the stack in `docs/product.md`); the bare page in `server/page.ts` is scaffolding, deleted when the screen lands.
 2. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
-3. **Open with him:** the 214 charges Claude was unsure of (64 payees; a bot `/sort` that asks payee by payee, biggest first, would clear most quickly), the Health and Tax categories Claude added, and anything in "Open questions".
+3. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
 
 ## Running it
 
