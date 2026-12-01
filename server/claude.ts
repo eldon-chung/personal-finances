@@ -3,7 +3,7 @@
 // Claude sees transactions, never documents: a payee, a short description, an amount and the kind
 // of account. Long digit runs (references, account numbers) are cut from descriptions first. When
 // Claude is sure, the category is set (Eldon can change it); when not, it's left for him to pick,
-// with Claude's guess first.
+// with Claude's guess first (kept on the charge).
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "./db.ts";
@@ -129,6 +129,8 @@ export async function categorise(db: Db, ask: Ask, ids?: number[]): Promise<Gues
       want.delete(g.id);
       guesses.push(g);
       if (g.sure) setCategory(db, g.id, g.category, "claude");
+      // Kept for the screen and the bot, which offer it first
+      else db.prepare("update txns set guess = ? where id = ? and category is null").run(g.category, g.id);
     }
   }
   return guesses;

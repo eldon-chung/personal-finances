@@ -38,7 +38,7 @@ test("Claude's sure answers are set, unsure ones are left for Eldon, and digits 
   const kopi = all().find((t) => t.payee.startsWith("KOPI"))!;
   assert.deepEqual([kopi.category, kopi.category_by], ["food", "claude"]);
   const shop = all().find((t) => t.payee.startsWith("TEST GROCER"))!;
-  assert.equal(shop.category, null);
+  assert.deepEqual([shop.category, shop.guess], [null, "discretionary"]);
   assert.ok(guesses.some((g) => g.id === shop.id && !g.sure && g.category === "discretionary"));
   assert.ok(!guesses.some((g) => g.id === 9999));
 });

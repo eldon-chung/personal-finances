@@ -4,7 +4,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Db } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
-import { importStatement, monthSpending, setCategory, uncategorised } from "./ledger.ts";
+import { importStatement, monthSpending, payeeName, setCategory, setMixed, sortPayee, sortQueue, uncategorised } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
@@ -24,12 +24,16 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
 
   const cats = () => db.prepare("select key, name, capped from categories order by sort").all();
 
-  /** Every month with spending, newest first, with each category's total. */
+  /** Every month with spending, newest first: each category's total, and what isn't sorted yet. */
   app.get("/api/months", async () => {
     const months = db
-      .prepare("select distinct substr(date, 1, 7) as m from txns where kind in ('spend', 'refund') order by m desc")
-      .all() as { m: string }[];
-    return { categories: cats(), months: months.map(({ m }) => ({ month: m, spending: monthSpending(db, m) })) };
+      .prepare(
+        `select substr(date, 1, 7) as m, count(*) filter (where category is null) as n,
+           coalesce(-sum(amount) filter (where category is null), 0) as spent
+         from txns where kind in ('spend', 'refund') group by m order by m desc`,
+      )
+      .all() as { m: string; n: number; spent: number }[];
+    return { categories: cats(), months: months.map(({ m, n, spent }) => ({ month: m, spending: monthSpending(db, m), unsorted: { n, spent } })) };
   });
 
   /** One month: by category with the caps, and its spending, newest first. */
@@ -38,12 +42,12 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
     if (!MONTH.test(m)) return reply.code(400).send({ error: "Try a month like 2026-11." });
     const txns = db
       .prepare(
-        `select t.id, t.date, t.posted, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.kind, t.category, t.category_by, t.status, a.kind as account
+        `select t.id, t.date, t.posted, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.kind, t.category, t.category_by, t.guess, t.status, a.kind as account
          from txns t join accounts a on a.id = t.account_id
          where substr(t.date, 1, 7) = ? and t.kind in ('spend', 'refund') order by t.date desc, t.id desc`,
       )
-      .all(m);
-    return { month: m, spending: monthSpending(db, m), txns };
+      .all(m) as { payee: string }[];
+    return { month: m, spending: monthSpending(db, m), txns: txns.map((t) => ({ ...t, name: payeeName(t.payee) })) };
   });
 
   app.put<{ Params: { category: string }; Body: { amount: number | null } }>("/api/caps/:category", async (req, reply) => {
@@ -92,6 +96,21 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
       }
     }
     return { kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
+  });
+
+  /** What's waiting to be sorted, by payee. */
+  app.get("/api/sort", async () => ({ categories: cats(), payees: sortQueue(db) }));
+
+  /** One answer for a payee (every charge from it), or marking it as more than one thing. */
+  app.put<{ Body: { key: string; category?: string; mixed?: boolean } }>("/api/payees", async (req, reply) => {
+    const { key, category, mixed } = req.body ?? {};
+    if (typeof key !== "string" || !key) return reply.code(400).send({ error: "Which payee?" });
+    if (typeof mixed === "boolean") {
+      setMixed(db, key, mixed);
+      return { changed: 0 };
+    }
+    if (!db.prepare("select 1 from categories where key = ?").get(category ?? "")) return reply.code(400).send({ error: "No such category." });
+    return { changed: sortPayee(db, key, category!) };
   });
 
   /** Spending with no category yet. */

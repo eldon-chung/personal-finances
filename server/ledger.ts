@@ -34,6 +34,8 @@ export interface Txn {
   category_by: "rule" | "claude" | "eldon" | null;
   status: "pending" | "posted" | "logged";
   note: string | null;
+  /** Claude's best guess, when it wasn't sure enough to set the category */
+  guess: string | null;
 }
 
 export interface ImportResult {
@@ -73,6 +75,49 @@ export function payeeKey(payee: string): string {
     .join(" ")
     .replace(/[^A-Z]+/g, " ")
     .trim();
+}
+
+/** Payment processors and wallets that prefix the merchant's name ("SP ", "SMP_", "PAYPAL *"). */
+const PREFIX = /^(?:SP|SMP|GRB|QAS|WL|PAYPAL|SQ|ZLR)\s*[*_ ]\s*/i;
+const SUFFIX = /\s*(?:\bPTE\.?\s*(?:LTD|LT)?\.?\*?(?:\s+OD)?|\bPRIVATE LIM\w*|\bLTD\.?|\bSDN\b.*|\bINC\b.*|\bSG\s+MP|\bMP)\s*$/i;
+const SMALL = new Set(["at", "of", "and", "the", "by", "a", "y", "de"]);
+
+/**
+ * A payee as a person would say it, for the screen and the bot: "Grab* A-9M56…" is "Grab",
+ * "SP COWPRESSO COFFEE" is "Cowpresso Coffee", a PayNow line is "PayNow: Stripe Payments".
+ */
+export function payeeName(payee: string): string {
+  let s = payeeOf(payee);
+  const paynow = /^PAYNOW-FAST\b/i.test(s);
+  if (paynow) s = s.replace(/^PAYNOW-FAST\s+(?:OTHR\s+)?/i, "");
+  const giro = /^Inward DR - GIRO\s+/i.exec(s);
+  if (giro) s = s.slice(giro[0].length).replace(/\bTAXS\b/i, "");
+  // References and running numbers: a PayNow line keeps the words around its reference; any other
+  // name ends where a long number starts. Short numbers ("68 Chicken", "KFC Vivo 573") stay.
+  const long = (w: string) => /\d/.test(w) && !/^\d{1,4}$/.test(w);
+  if (paynow || giro) s = s.split(" ").filter((w) => !long(w)).join(" ");
+  else {
+    const ws = s.split(" ");
+    const i = ws.findIndex((w, j) => j > 0 && long(w));
+    s = (i > 0 ? ws.slice(0, i) : ws).join(" ");
+  }
+  s = s.replace(/(\S)Singapore(\s+SG)?$/i, "$1").replace(/\s+SINGAPORE$/i, "").replace(/(\S[a-z])SG$/, "$1").replace(/(\.com)[A-Z]{2}$/i, "$1");
+  s = s.replace(PREFIX, "").replace(/\*\s*[A-Z0-9-]*\d[A-Z0-9-]*\b/gi, "").replace(/\bA-[A-Z0-9]+\b/g, "");
+  for (let i = 0; i < 3; i++) s = s.replace(SUFFIX, "").replace(/\s+(?:SG|N\/A)$/, "").trim();
+  s = s.replace(/\s*\(\S*$/, "").replace(/[*_]+/g, " ").replace(/\s+/g, " ").replace(/[\s.,*-]+$/, "").replace(/\s+SIN$/i, "").trim();
+  // Shouted names are set in title case; short initialisms ("FP", "WCP", "NUS") stay.
+  const shouted = s === s.toUpperCase();
+  const words = s.split(" ").map((w, i) => {
+    if (!shouted) return w;
+    const l = w.toLowerCase();
+    if (i > 0 && SMALL.has(l)) return l;
+    if (/^[A-Z]{2,3}$/.test(w) && (!/[AEIOU]/.test(w) || ["NUS", "JEM", "TSV", "CMA"].includes(w)) && !["MR", "DR"].includes(w)) return w;
+    return l.replace(/(^|[-/&(@])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()).replace(/^Mc([a-z])/, (_m, c: string) => "Mc" + c.toUpperCase());
+  });
+  const name = words.join(" ").replace(/ - /g, " · ") || payeeOf(payee);
+  if (paynow) return name ? `PayNow: ${name}` : "PayNow";
+  if (giro) return `GIRO: ${name}`;
+  return name;
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
@@ -118,11 +163,13 @@ export function account(db: Db, kind: keyof typeof ACCOUNT_NAMES, last4: string 
 /* ---------- writing ---------- */
 
 function ruleFor(db: Db, payee: string): string | null {
-  const r = db.prepare("select category from payee_rules where payee_key = ?").get(payeeKey(payee)) as { category: string } | undefined;
+  const key = payeeKey(payee);
+  if (isMixed(db, key)) return null;
+  const r = db.prepare("select category from payee_rules where payee_key = ?").get(key) as { category: string } | undefined;
   return r?.category ?? null;
 }
 
-function addTxn(db: Db, t: Omit<Txn, "id" | "category" | "category_by" | "note">): number {
+function addTxn(db: Db, t: Omit<Txn, "id" | "category" | "category_by" | "note" | "guess">): number {
   const category = t.kind === "spend" || t.kind === "refund" ? ruleFor(db, t.payee) : null;
   return Number(
     db
@@ -370,10 +417,15 @@ export function logEntry(db: Db, e: Entry): number {
 
 /* ---------- categories ---------- */
 
+/** Whether a payee is more than one thing (Grab: rides and food), so its charges are sorted one by one. */
+export function isMixed(db: Db, key: string): boolean {
+  return !!key && !!db.prepare("select 1 from payee_mixed where payee_key = ?").get(key);
+}
+
 /**
  * Sets a transaction's category. Eldon's and Claude's choices also teach the payee's rule, and
- * the payee's other uncategorised (or rule-set) transactions follow it. Eldon's own choices are
- * never overwritten by Claude's.
+ * the payee's other uncategorised (or rule-set) transactions follow it, unless the payee is
+ * mixed. Eldon's own choices are never overwritten by Claude's.
  */
 export function setCategory(db: Db, txnId: number, category: string, by: "claude" | "eldon"): number {
   return tx(db, () => {
@@ -382,7 +434,7 @@ export function setCategory(db: Db, txnId: number, category: string, by: "claude
     if (by === "claude" && t.category_by === "eldon") return 0;
     db.prepare("update txns set category = ?, category_by = ? where id = ?").run(category, by, txnId);
     const key = payeeKey(t.payee);
-    if (!key) return 1;
+    if (!key || isMixed(db, key)) return 1;
     const rule = db.prepare("select by from payee_rules where payee_key = ?").get(key) as { by: string } | undefined;
     if (by === "claude" && rule?.by === "eldon") return 1;
     db.prepare("insert into payee_rules (payee_key, category, by) values (?, ?, ?) on conflict (payee_key) do update set category = excluded.category, by = excluded.by, at = datetime('now')").run(key, category, by);
@@ -395,6 +447,35 @@ export function setCategory(db: Db, txnId: number, category: string, by: "claude
         n++;
       }
     return n;
+  });
+}
+
+/**
+ * Eldon's answer for a whole payee: its rule, and every charge from it that he hasn't sorted by
+ * hand. A mixed payee stops being mixed. Returns how many charges changed.
+ */
+export function sortPayee(db: Db, key: string, category: string): number {
+  return tx(db, () => {
+    db.prepare("delete from payee_mixed where payee_key = ?").run(key);
+    db.prepare("insert into payee_rules (payee_key, category, by) values (?, ?, 'eldon') on conflict (payee_key) do update set category = excluded.category, by = 'eldon', at = datetime('now')").run(key, category);
+    const rows = db.prepare("select id, payee from txns where kind in ('spend', 'refund') and (category_by is null or category_by != 'eldon')").all() as { id: number; payee: string }[];
+    let n = 0;
+    for (const r of rows)
+      if (payeeKey(r.payee) === key) {
+        db.prepare("update txns set category = ?, category_by = 'eldon' where id = ?").run(category, r.id);
+        n++;
+      }
+    return n;
+  });
+}
+
+/** Marks a payee as more than one thing (or not). A mixed payee has no rule: each charge is asked about. */
+export function setMixed(db: Db, key: string, mixed: boolean) {
+  tx(db, () => {
+    if (mixed) {
+      db.prepare("insert into payee_mixed (payee_key) values (?) on conflict do nothing").run(key);
+      db.prepare("delete from payee_rules where payee_key = ?").run(key);
+    } else db.prepare("delete from payee_mixed where payee_key = ?").run(key);
   });
 }
 
@@ -429,4 +510,65 @@ export function uncategorised(db: Db, month?: string): Txn[] {
   return db
     .prepare(`select * from txns where kind in ('spend', 'refund') and category is null ${month ? "and substr(date, 1, 7) = ?" : ""} order by date, id`)
     .all(...(month ? [month] : [])) as unknown as Txn[];
+}
+
+export interface SortCharge {
+  id: number;
+  date: string;
+  /** Cents, positive for money out (a refund is negative) */
+  amount: number | null;
+  foreign_currency: string | null;
+  foreign_amount: number | null;
+  account: string;
+  guess: string | null;
+}
+
+export interface SortPayee {
+  key: string;
+  /** As a person would say it */
+  name: string;
+  /** The payee as UOB wrote it, on its most recent charge */
+  payee: string;
+  n: number;
+  /** Cents spent, refunds taken off */
+  total: number;
+  first: string;
+  last: string;
+  /** Claude's guesses across its charges, most common first */
+  guesses: { category: string; n: number }[];
+  mixed: boolean;
+  charges: SortCharge[];
+}
+
+/** Spending with no category, by payee: the most charges first, then the most money. */
+export function sortQueue(db: Db): SortPayee[] {
+  const rows = db
+    .prepare(
+      `select t.id, t.date, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.guess, a.kind as account
+       from txns t join accounts a on a.id = t.account_id
+       where t.kind in ('spend', 'refund') and t.category is null order by t.date, t.id`,
+    )
+    .all() as unknown as (SortCharge & { payee: string })[];
+  const groups = new Map<string, SortPayee>();
+  for (const r of rows) {
+    const key = payeeKey(r.payee) || r.payee;
+    let g = groups.get(key);
+    if (!g) {
+      g = { key, name: "", payee: r.payee, n: 0, total: 0, first: r.date, last: r.date, guesses: [], mixed: isMixed(db, key), charges: [] };
+      groups.set(key, g);
+    }
+    g.n++;
+    g.total += r.amount == null ? 0 : -r.amount;
+    g.last = r.date;
+    g.payee = r.payee;
+    g.charges.push({ id: r.id, date: r.date, amount: r.amount == null ? null : -r.amount, foreign_currency: r.foreign_currency, foreign_amount: r.foreign_amount, account: r.account, guess: r.guess });
+  }
+  const out = [...groups.values()];
+  for (const g of out) {
+    g.name = payeeName(g.payee);
+    const c = new Map<string, number>();
+    for (const x of g.charges) if (x.guess) c.set(x.guess, (c.get(x.guess) ?? 0) + 1);
+    g.guesses = [...c].map(([category, n]) => ({ category, n })).sort((a, b) => b.n - a.n);
+  }
+  return out.sort((a, b) => b.n - a.n || b.total - a.total);
 }

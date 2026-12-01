@@ -103,6 +103,16 @@ const SCHEMA = [
     ('health', 'Health', 0, 6),
     ('tax', 'Tax', 0, 7);
   `,
+  // 2: sorting by payee. Claude's guess when it was unsure, and payees that are more than one
+  // thing (Grab is rides and food), whose charges are sorted one by one.
+  `
+  alter table txns add column guess text references categories(key);
+
+  create table payee_mixed (
+    payee_key text primary key,
+    at text not null default (datetime('now'))
+  );
+  `,
 ];
 
 export type Db = DatabaseSync;

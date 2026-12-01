@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb, type Db } from "./db.ts";
-import { importStatement, importText, logEntry, monthSpending, payeeKey, payeeOf, setCategory, type Txn } from "./ledger.ts";
+import { importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, setCategory, setMixed, sortPayee, sortQueue, type Txn } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { parseUobText } from "./parse/uob-sms.ts";
 import { BANK, CARD } from "./parse/fixtures.ts";
@@ -141,4 +141,42 @@ test("what's left under a cap this month, refunds taken off", () => {
   assert.deepEqual([nov.spent, nov.cap, nov.left], [420 + 1250, 30000, 30000 - 1670]);
   const oct = monthSpending(db, "2026-10").find((x) => x.category === "food")!;
   assert.equal(oct.spent, 750 - 1200);
+});
+
+test("sorting by payee: one answer sorts all its charges, and a mixed payee is sorted one by one", () => {
+  const db = fresh();
+  for (const [amount, date] of [["12.40", "02/11/26"], ["18.90", "03/11/26"], ["9.80", "04/11/26"]] as const) text(db, cardText(amount, date, "GRAB* A-8C12XYZ"));
+  text(db, cardText("4.20", "05/11/26", "KOPI CORNER"));
+  text(db, cardText("3.80", "06/11/26", "KOPI CORNER"));
+  let q = sortQueue(db);
+  assert.deepEqual(q.map((g) => [g.name, g.n, g.total]), [["Grab", 3, 4110], ["Kopi Corner", 2, 800]]);
+
+  // Grab is rides and food: marked mixed, each charge is its own answer and teaches nothing.
+  setMixed(db, "GRAB", true);
+  const grab = sortQueue(db).find((g) => g.key === "GRAB")!;
+  assert.equal(grab.mixed, true);
+  assert.equal(setCategory(db, grab.charges[0]!.id, "transport", "eldon"), 1);
+  assert.equal(sortQueue(db).find((g) => g.key === "GRAB")!.n, 2);
+  const later = text(db, cardText("22.00", "07/11/26", "GRAB* A-9ZZ"));
+  assert.equal(txns(db).find((t) => t.id === later.txnId)!.category, null);
+
+  // One answer for Kopi Corner sorts both, and the next one too.
+  assert.equal(sortPayee(db, "KOPI CORNER", "food"), 2);
+  q = sortQueue(db);
+  assert.deepEqual(q.map((g) => g.key), ["GRAB"]);
+  const next = text(db, cardText("4.50", "08/11/26", "KOPI CORNER"));
+  assert.deepEqual([txns(db).find((t) => t.id === next.txnId)!.category, txns(db).find((t) => t.id === next.txnId)!.category_by], ["food", "rule"]);
+});
+
+test("payee names", () => {
+  assert.equal(payeeName("Grab* A-9M56PGHGWSHRAV"), "Grab");
+  assert.equal(payeeName("SP COWPRESSO COFFEE"), "Cowpresso Coffee");
+  assert.equal(payeeName("SHOPEE SG MP"), "Shopee");
+  assert.equal(payeeName("DESAA PTE. LTD."), "Desaa");
+  assert.equal(payeeName("TOAST BOX - BEDOK MALL"), "Toast Box · Bedok Mall");
+  assert.equal(payeeName("MCDONALD'S (BDML)"), "McDonald's");
+  assert.equal(payeeName("PAYNOW-FAST OTHR 3UWr9G1Lp9UT3itU19YXFMnx PI STRIPE PAYMENTS SIN"), "PayNow: Pi Stripe Payments");
+  assert.equal(payeeName("Inward DR - GIRO Income Tax TAXS S1234567Z IRAS"), "GIRO: Income Tax IRAS");
+  assert.equal(payeeName("HAINANAIR 00000002IHBCMSINGAPORE"), "Hainanair");
+  assert.equal(payeeName("KFC VIVO 573"), "KFC Vivo 573");
 });
