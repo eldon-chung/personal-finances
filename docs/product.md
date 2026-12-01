@@ -181,7 +181,30 @@ Read from scrambled copies only (see "How the parsers get built").
 - Claude reads only the scrambled copy, never the original. That shows the layout, the columns, the date format, and how credits and wrapped lines look, without any merchants, amounts or names.
 - The parser then runs on the real statements on his server and checks itself against each statement's own totals. Only pass or fail, and counts, come back to Claude.
 
-**Built in the stack session (2026-12-01):** the parsers, the import with its matching, Claude's categorising, the bot and the API. **Running at `ledger.lyena.top` since 2026-12-01,** on the ODROID, with a bare upload page until the design session. His card and bank downloads are in: Claude sorted 438 charges it was sure of; 214 wait for him, from 64 payees (the top 10 cover 140), and answering a payee once sorts all its charges. **Next:** design directions on his real transactions for the screen and the bot's replies, then the MCP server (see `CLAUDE.md`).
+**Built in the stack session (2026-12-01):** the parsers, the import with its matching, Claude's categorising, the bot and the API. **Running at `ledger.lyena.top` since 2026-12-01,** on the ODROID, with a bare upload page until the design session. His card and bank downloads are in: Claude sorted 438 charges it was sure of; 214 wait for him, from 64 payees (the top 10 cover 140), and answering a payee once sorts all its charges. The screen and the bot's replies came next, in the design session (below).
+
+## The screen and the bot's replies (design session, 2026-12-01)
+
+**The look: C, "The Ledger"** (picked 2026-12-01), the markets pages of a salmon financial paper. It was chosen from four directions on his real transactions (A Ledger book, B Spike, C Broadsheet, D Banknote), then a mix of A and C (E).
+- **Why C:** "C's broadsheet actually looks the most readable … the stats display best on C". He likes that it shows trends.
+- **A is tabled** for a later page: "if there's a need for a new kind of page for something maybe a tab on the navbar will pull up a page with A's design". It's kept in `docs/saved/ledger-book/`.
+- **B, D and E are out.**
+- How it looks, and why, is in `docs/design.md`.
+
+**What the screen does** (2026-12-01):
+- **Three tabs:**
+  - the front page: what's left under each cap, the charges waiting to be sorted, the caps, and spending by month and category with its trends;
+  - the Register: every charge in a month, and where it came from;
+  - Statements: uploading UOB's downloads, and every statement imported.
+- **Sorting:** one answer per payee sorts all its charges, with Claude's guess first. Claude's guess is kept on each charge it was unsure of.
+- **Mixed payees:** a payee that's more than one thing is marked mixed, and its charges are sorted one by one. Grab is the case in point: 73 charges, rides and food.
+- **Payments can be added on the page,** as well as on the bot (he asked, 2026-12-01).
+- **Statements' PDFs are kept on his server,** so each charge links to the page of the statement it's on (his idea, 2026-12-01). They still never leave his servers.
+
+**The bot's replies are printed slips** (picked 2026-12-01, from B):
+- a few lines with the figures aligned;
+- a bar filling toward each cap (his idea);
+- "over by" in bold (from A).
 
 ## Why not Actual Budget
 
@@ -221,6 +244,9 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Planning ahead**
 - Rough timing for the home, and the retirement age he has in mind. Built last, so this can wait.
+
+**The bot**
+- Its bars are block characters (█░). Whether his phone's Telegram font draws them the same width as the slip's letters isn't checked yet.
 
 **Getting data in**
 - Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.

@@ -1,9 +1,10 @@
-// Broadsheet · Limits: the three caps, set from what he spent, and this month against them.
+// The Ledger · Limits: the three caps, set from what he spent, and this month against them.
 
 import { useEffect, useState } from "react";
-import type { Ledger } from "../../data.ts";
-import { monthName } from "../../format.ts";
+import type { Ledger } from "../data.ts";
+import { monthName } from "../format.ts";
 import { capped, code, dayOf, fig } from "./util.ts";
+import { WaitKey } from "./Markets.tsx";
 
 function Field({ value, placeholder, onSet }: { value: number | null; placeholder: number | null; onSet: (cents: number | null) => void }) {
   const show = (v: number | null) => (v == null ? "" : String(Math.round(v / 100)));
@@ -56,6 +57,7 @@ export function Limits({ l, today }: { l: Ledger; today: string }) {
   const { day, days } = dayOf(l, today);
   const cats = capped(l.categories);
   const hist0 = cats[0] ? l.history(cats[0].key) : [];
+  const anyWaiting = cats.some((c) => l.history(c.key).some((h) => h.waiting > 0));
   return (
     <section className="bs-limits" id="limits">
       <header className="bs-head">
@@ -64,8 +66,9 @@ export function Limits({ l, today }: { l: Ledger; today: string }) {
           {monthName(l.thisMonth)}, day {day} of {days}
         </span>
       </header>
+      {anyWaiting ? <WaitKey className="bs-key-line" /> : null}
       <div className="bs-lim bs-lim-cols" aria-hidden>
-        <span />
+        <span>{anyWaiting ? <WaitKey /> : null}</span>
         {hist0.map((h) => (
           <span key={h.month} className="r">
             {monthName(h.month, true)}

@@ -191,13 +191,14 @@ interface Rec {
   text: string;
   ref: string | null;
   balance: number | null;
+  page?: number;
 }
 
 function addRecord(db: Db, txnId: number, r: Rec, importId: number | null) {
   db.prepare(
-    `insert into records (txn_id, source, key, date, posted, amount, currency, text, ref, balance, import_id)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(txnId, r.source, r.key, r.date, r.posted, r.amount, r.currency, r.text, r.ref, r.balance, importId);
+    `insert into records (txn_id, source, key, date, posted, amount, currency, text, ref, balance, import_id, page)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(txnId, r.source, r.key, r.date, r.posted, r.amount, r.currency, r.text, r.ref, r.balance, importId, r.page ?? null);
 }
 
 const known = (db: Db, key: string) => !!db.prepare("select 1 from records where key = ?").get(key);
@@ -248,13 +249,21 @@ export function statementKeys(s: Statement): string[] {
   });
 }
 
-export function importStatement(db: Db, s: Statement): ImportResult {
+/** The PDF a statement came from, kept on the server: its sha256 (its name on disk) and what he called it. */
+export interface StatementFile {
+  sha: string;
+  name: string | null;
+}
+
+export function importStatement(db: Db, s: Statement, file?: StatementFile): ImportResult {
   return tx(db, () => {
     const accountId = account(db, s.kind, s.account.last4);
     const dates = s.lines.map((l) => l.date).sort();
     const source: Source = s.kind === "card" ? "card-download" : "bank-download";
     const importId = Number(
-      db.prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known) values (?, ?, ?, ?, 0, 0, 0)").run(source, accountId, dates[0] ?? null, dates.at(-1) ?? null).lastInsertRowid,
+      db
+        .prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known, file, name) values (?, ?, ?, ?, 0, 0, 0, ?, ?)")
+        .run(source, accountId, dates[0] ?? null, dates.at(-1) ?? null, file?.sha ?? null, file?.name ?? null).lastInsertRowid,
     );
     const res: ImportResult = { importId, added: 0, matched: 0, known: 0, addedIds: [] };
     const keys = statementKeys(s);
@@ -264,10 +273,12 @@ export function importStatement(db: Db, s: Statement): ImportResult {
       const l = s.lines[i]!;
       const key = keys[i]!;
       if (known(db, key)) {
+        // Imported before without its file (before PDFs were kept): it links to this one now.
+        if (file) db.prepare("update records set import_id = ?, page = ? where key = ? and (import_id is null or import_id in (select id from imports where file is null))").run(importId, l.page, key);
         res.known++;
         continue;
       }
-      const rec: Rec = { source, key, date: l.date, posted: s.kind === "card" ? l.posted : l.date, amount: l.amount, currency: "SGD", text: l.description, ref: l.ref, balance: l.balance };
+      const rec: Rec = { source, key, date: l.date, posted: s.kind === "card" ? l.posted : l.date, amount: l.amount, currency: "SGD", text: l.description, ref: l.ref, balance: l.balance, page: l.page };
       const match = s.kind === "card" ? matchCardLine(db, accountId, l) : matchBankLine(db, accountId, l);
       if (match) {
         addRecord(db, match.id, rec, importId);
@@ -571,4 +582,79 @@ export function sortQueue(db: Db): SortPayee[] {
     g.guesses = [...c].map(([category, n]) => ({ category, n })).sort((a, b) => b.n - a.n);
   }
   return out.sort((a, b) => b.n - a.n || b.total - a.total);
+}
+
+/** Undo: charges back to unsorted. With the payee's key, his answer for the payee is taken back too. */
+export function unsort(db: Db, ids: number[], key?: string): number {
+  return tx(db, () => {
+    let n = 0;
+    for (const id of ids) n += Number(db.prepare("update txns set category = null, category_by = null where id = ? and kind in ('spend', 'refund')").run(id).changes);
+    if (key) db.prepare("delete from payee_rules where payee_key = ? and by = 'eldon'").run(key);
+    return n;
+  });
+}
+
+/** Removes a payment he logged (on the bot or the page). Charges from UOB can't be removed. */
+export function removeEntry(db: Db, id: number): boolean {
+  return Number(db.prepare("delete from txns where id = ? and status = 'logged'").run(id).changes) > 0;
+}
+
+export interface ImportRow {
+  id: number;
+  source: string;
+  account: string;
+  first_date: string | null;
+  last_date: string | null;
+  added: number;
+  matched: number;
+  known: number;
+  at: string;
+  name: string | null;
+  /** Whether its PDF is kept, so it can be opened */
+  file: boolean;
+}
+
+/** Every statement imported, newest first. */
+export function imports(db: Db): ImportRow[] {
+  const rows = db
+    .prepare(
+      `select i.id, i.source, a.name as account, i.first_date, i.last_date, i.added, i.matched, i.known, i.at, i.name, i.file is not null as file
+       from imports i left join accounts a on a.id = i.account_id order by i.id desc`,
+    )
+    .all() as unknown as (Omit<ImportRow, "file"> & { file: number })[];
+  return rows.map((r) => ({ ...r, file: !!r.file }));
+}
+
+export interface TxnSource {
+  /** card-download, bank-download, card-text, paynow-text, bot, or page (logged on the page) */
+  source: string;
+  /** The statement it's on, and the page, when its PDF is kept */
+  import_id: number | null;
+  page: number | null;
+  file: boolean;
+}
+
+/** Where each charge was seen: its statement line (and page), UOB's text, the bot. */
+export function sources(db: Db, txnIds: number[]): Map<number, TxnSource[]> {
+  const out = new Map<number, TxnSource[]>();
+  if (!txnIds.length) return out;
+  const rows = db
+    .prepare(
+      `select r.txn_id, case when r.source = 'bot' and r.key like 'page:%' then 'page' else r.source end as source, r.import_id, r.page, i.file is not null as file
+       from records r left join imports i on i.id = r.import_id
+       where r.txn_id in (${txnIds.map(() => "?").join(",")}) order by r.id`,
+    )
+    .all(...txnIds) as { txn_id: number; source: string; import_id: number | null; page: number | null; file: number }[];
+  for (const r of rows) {
+    const list = out.get(r.txn_id) ?? [];
+    list.push({ source: r.source, import_id: r.import_id, page: r.page, file: !!r.file });
+    out.set(r.txn_id, list);
+  }
+  return out;
+}
+
+/** The kept PDF for an import, by its sha256. */
+export function importFile(db: Db, id: number): { sha: string; name: string | null } | null {
+  const r = db.prepare("select file, name from imports where id = ?").get(id) as { file: string | null; name: string | null } | undefined;
+  return r?.file ? { sha: r.file, name: r.name } : null;
 }

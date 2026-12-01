@@ -13,7 +13,7 @@ test("card: pending, posted, payments, foreign charges, refunds and a page break
   const by = (d: string) => s.lines.find((l) => l.description.startsWith(d))!;
   assert.equal(s.lines.length, 10);
 
-  assert.deepEqual(by("KOPI"), { line: 10, date: "2026-11-29", posted: null, description: "KOPI CORNER Singapore SG", amount: -420, foreign: null, ref: null, balance: null });
+  assert.deepEqual(by("KOPI"), { line: 10, date: "2026-11-29", posted: null, description: "KOPI CORNER Singapore SG", amount: -420, foreign: null, ref: null, balance: null, page: 1 });
   assert.equal(by("SOMEWHERE").description, "SOMEWHERE FAR AWAY - BRANCH NAME SG");
   assert.equal(by("SOMEWHERE").posted, null);
 
@@ -33,6 +33,8 @@ test("card: pending, posted, payments, foreign charges, refunds and a page break
   assert.equal(by("SPLIT").ref, "12345678901234567890128");
   assert.equal(by("TEST REFUND").amount, 1200);
   assert.deepEqual([by("NOODLE").date, by("NOODLE").posted], ["2026-10-02", "2026-10-03"]);
+  // The page each starts on, from the footers: SPLIT starts on page 1 and ends on page 2.
+  assert.deepEqual([by("SPLIT").page, by("TEST REFUND").page], [1, 2]);
   // Only the posting date's year wrapped, indented under its column.
   assert.deepEqual([by("MONTH END").date, by("MONTH END").posted, by("MONTH END").ref], ["2026-08-31", "2026-09-01", "12345678901234567890129"]);
 });
@@ -45,7 +47,7 @@ test("bank: entries, their running balance, and a page break", () => {
   assert.deepEqual(s.stray, []);
   assert.equal(s.lines.length, 4);
   const [pn, bill, sal, int] = s.lines;
-  assert.deepEqual(pn, { line: 9, date: "2026-11-28", posted: "2026-11-28", description: "PAYNOW-FAST OTHR REF123ABC SOME SHOP PTE LTD", amount: -4000, foreign: null, ref: null, balance: 246000 });
+  assert.deepEqual(pn, { line: 9, date: "2026-11-28", posted: "2026-11-28", description: "PAYNOW-FAST OTHR REF123ABC SOME SHOP PTE LTD", amount: -4000, foreign: null, ref: null, balance: 246000, page: 1 });
   assert.equal(bill!.amount, -100000);
   assert.equal(sal!.amount, 350000);
   assert.equal(sal!.description, "Inward CR - GIRO 12345678 SALA Salary Payment Test Employer");

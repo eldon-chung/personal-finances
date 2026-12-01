@@ -128,7 +128,7 @@ export class Bot {
 
   async onMessage(m: TgMessage) {
     const text = (m.text ?? m.caption ?? "").trim();
-    if (m.document) return this.send(`Statements go in on the page: ${esc(this.pageUrl)}`, undefined, m.message_id);
+    if (m.document) return this.send(`Statements go in on the page: ${esc(this.pageUrl.replace(/\/$/, ""))}/#statements`, undefined, m.message_id);
     if (!text) return;
     if (/^\/(start|help)\b/.test(text)) return this.send(HELP);
 

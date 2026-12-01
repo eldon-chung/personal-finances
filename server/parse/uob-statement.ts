@@ -30,6 +30,8 @@ export interface StatementLine {
   ref: string | null;
   /** Bank: the available balance after this entry, in cents */
   balance: number | null;
+  /** The page of the PDF it starts on, read from the footers ("Page 1 of 3"), for linking to it */
+  page: number;
 }
 
 export interface Statement {
@@ -80,12 +82,16 @@ export function parseUobStatement(text: string): Statement {
     open = null;
   };
 
+  let page = 1;
   lines.forEach((l, i) => {
     const n = i + 1;
+    const foot = /\bPage (\d+) of \d+\s*$/.exec(l);
+    if (foot) page = Number(foot[1]) + 1;
     if (!l.trim() || HEADER.test(l) || FOOTER.test(l)) return;
     const started = kind === "card" ? cardRow(l, n) : bankRow(l, n);
     if (started) {
       close();
+      started.entry.page = page;
       open = started;
       return;
     }
@@ -170,7 +176,7 @@ function begin(n: number, d: { day: number; mon: number; year: number | null }, 
   const posted = p ? resolve(p, "posted") : null;
   if (date === null || (p && posted === null)) return null;
   return {
-    entry: { line: n, date, posted, description: "", amount: 0, foreign: null, ref: null, balance: null },
+    entry: { line: n, date, posted, description: "", amount: 0, foreign: null, ref: null, balance: null, page: 1 },
     parts: [],
     waiting,
     next: true,

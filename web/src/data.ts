@@ -1,8 +1,8 @@
-// The slice's data, for the design directions: loaded once from the API, then sorting and caps
-// are applied here in memory, so every direction starts from the same real state and trying one
-// changes nothing on the server. (The chosen direction writes through the API instead.)
+// The screen's data: loaded from the API, with each change shown at once and written through,
+// then everything reloaded, since one answer can sort a payee's other charges on the server.
+// ?dry keeps changes in memory only (for screenshots); ?today= is the dev clock.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prevMonth, thisMonth, today } from "./clock.ts";
 
 export interface Category {
@@ -30,6 +30,63 @@ export interface Txn {
   status: "pending" | "posted" | "logged";
   /** card, bank, wallet (PayLah) or cash */
   account: string;
+  /** Where it was seen: a statement line (and its page), UOB's text, the bot, the page */
+  sources: TxnSource[];
+}
+
+export interface TxnSource {
+  /** card-download, bank-download, card-text, paynow-text, bot, or page */
+  source: string;
+  import_id: number | null;
+  page: number | null;
+  /** Whether the statement's PDF is kept, so the link opens it */
+  file: boolean;
+}
+
+export interface Import {
+  id: number;
+  source: string;
+  account: string;
+  first_date: string | null;
+  last_date: string | null;
+  added: number;
+  matched: number;
+  known: number;
+  /** When, in UTC: "2026-12-01 13:05:00" */
+  at: string;
+  name: string | null;
+  file: boolean;
+}
+
+/** What an upload did */
+export interface ImportResult {
+  id: number;
+  kind: "card" | "bank";
+  lines: number;
+  stray: number;
+  added: number;
+  matched: number;
+  known: number;
+  /** Claude sorted these; unsure of the rest */
+  sorted: number;
+  unsure: number;
+  /** Claude's error, if it couldn't help */
+  claude: string | null;
+}
+
+/** A payment he adds on the page */
+export interface NewEntry {
+  date: string;
+  /** Cents, positive */
+  amount: number;
+  payee: string;
+  category?: string;
+  account: "wallet" | "cash";
+}
+
+/** A link to the page of the statement a charge is on, if its PDF is kept. */
+export function statementLink(s: TxnSource): string | null {
+  return s.import_id != null && s.file ? `/api/imports/${s.import_id}/file${s.page ? `#page=${s.page}` : ""}` : null;
 }
 
 export interface SortCharge {
@@ -94,6 +151,19 @@ async function get<T>(url: string): Promise<T> {
   return j as T;
 }
 
+async function send<T>(method: string, url: string, body?: unknown, type = "application/json", headers: Record<string, string> = {}): Promise<T> {
+  const r = await fetch(url, {
+    method,
+    headers: body === undefined ? headers : { "content-type": type, ...headers },
+    body: body === undefined ? undefined : type === "application/json" ? JSON.stringify(body) : (body as BodyInit),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j as { error?: string }).error ?? String(r.status));
+  return j as T;
+}
+
+const dry = typeof location !== "undefined" && new URLSearchParams(location.search).has("dry");
+
 const spentOf = (t: Txn) => (t.amount == null ? 0 : -t.amount);
 
 /** Everything the slice's screen shows. */
@@ -103,30 +173,56 @@ export function useLedger() {
   const [payees, setPayees] = useState<SortPayee[]>([]);
   const [caps, setCaps] = useState<Record<string, number | null>>({});
   const [mixed, setMixedKeys] = useState<Record<string, boolean>>({});
+  const [imports, setImports] = useState<Import[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** A write that failed: shown, and the screen reloaded to the server's state */
+  const [problem, setProblem] = useState<string | null>(null);
+  const loads = useRef(0);
+
+  /** Loads everything; a later load wins over an earlier one still in flight. */
+  const load = useCallback(async () => {
+    const n = ++loads.current;
+    const m = await get<{ categories: { key: string; name: string; capped: number }[]; months: { month: string; spending: { category: string; cap: number | null }[] }[] }>("/api/months");
+    const [sort, imp, details] = await Promise.all([
+      get<{ payees: SortPayee[] }>("/api/sort"),
+      get<{ imports: Import[] }>("/api/imports"),
+      Promise.all(m.months.map((x) => get<{ txns: Txn[] }>(`/api/months/${x.month}`))),
+    ]);
+    if (n !== loads.current) return;
+    setCategories(m.categories.map((c) => ({ ...c, capped: !!c.capped })));
+    const c: Record<string, number | null> = {};
+    for (const s of m.months[0]?.spending ?? []) c[s.category] = s.cap;
+    setCaps((prev) => (dry && Object.keys(prev).length ? prev : c));
+    // The dev clock hides what came after its day.
+    const day = today();
+    setPayees(sort.payees.map((p) => ({ ...p, charges: p.charges.filter((c) => c.date <= day) })).filter((p) => p.charges.length));
+    setMixedKeys(Object.fromEntries(sort.payees.map((p) => [p.key, p.mixed])));
+    setImports(imp.imports);
+    setTxns(details.flatMap((d) => d.txns).filter((t) => t.date <= day));
+  }, []);
 
   useEffect(() => {
-    // StrictMode runs this twice; only the last load counts.
-    let stale = false;
-    (async () => {
-      const m = await get<{ categories: { key: string; name: string; capped: number }[]; months: { month: string; spending: { category: string; cap: number | null }[] }[] }>("/api/months");
-      const sort = await get<{ payees: SortPayee[] }>("/api/sort");
-      const details = await Promise.all(m.months.map((x) => get<{ txns: Txn[] }>(`/api/months/${x.month}`)));
-      if (stale) return;
-      setCategories(m.categories.map((c) => ({ ...c, capped: !!c.capped })));
-      const c: Record<string, number | null> = {};
-      for (const s of m.months[0]?.spending ?? []) c[s.category] = s.cap;
-      setCaps(c);
-      // The dev clock hides what came after its day.
-      const day = today();
-      setPayees(sort.payees.map((p) => ({ ...p, charges: p.charges.filter((c) => c.date <= day) })).filter((p) => p.charges.length));
-      setMixedKeys(Object.fromEntries(sort.payees.map((p) => [p.key, p.mixed])));
-      setTxns(details.flatMap((d) => d.txns).filter((t) => t.date <= day));
-    })().catch((e) => setError((e as Error).message));
+    load().catch((e) => setError((e as Error).message));
     return () => {
-      stale = true;
+      // StrictMode runs this twice; the later load wins.
+      loads.current++;
     };
-  }, []);
+  }, [load]);
+
+  /** Writes through to the server, then reloads; in dry mode, nothing is sent. */
+  const write = useCallback(
+    (fn: () => Promise<unknown>) => {
+      if (dry) return;
+      fn()
+        .then(() => load())
+        .catch((e) => {
+          setProblem((e as Error).message);
+          return load();
+        })
+        .catch((e) => setError((e as Error).message));
+    },
+    [load],
+  );
 
   const byId = useMemo(() => new Map((txns ?? []).map((t) => [t.id, t])), [txns]);
 
@@ -173,24 +269,88 @@ export function useLedger() {
       const ids = new Set(p.charges.map((c) => c.id).filter((id) => !byId.get(id)?.category));
       setCategoryOf(ids, category);
       setMixedKeys((m) => ({ ...m, [key]: false }));
+      write(() => send("PUT", "/api/payees", { key, category }));
       return ids.size;
     },
-    [payees, byId, setCategoryOf],
+    [payees, byId, setCategoryOf, write],
   );
 
-  /** One charge (of a mixed payee, or any charge on the month's list). */
-  const sortCharge = useCallback((id: number, category: string) => setCategoryOf(new Set([id]), category), [setCategoryOf]);
+  /** One charge (of a mixed payee, or any charge moved from the register). */
+  const sortCharge = useCallback(
+    (id: number, category: string) => {
+      setCategoryOf(new Set([id]), category);
+      write(() => send("PUT", `/api/txns/${id}/category`, { category }));
+    },
+    [setCategoryOf, write],
+  );
 
-  /** Undo: back to unsorted. */
-  const unsort = useCallback((ids: number[]) => {
-    const s = new Set(ids);
-    setTxns((ts) => ts && ts.map((t) => (s.has(t.id) ? { ...t, category: null, category_by: null } : t)));
-  }, []);
+  /** Undo: back to unsorted. With the payee's key, his answer for the payee is taken back too. */
+  const unsort = useCallback(
+    (ids: number[], key?: string) => {
+      const s = new Set(ids);
+      setTxns((ts) => ts && ts.map((t) => (s.has(t.id) ? { ...t, category: null, category_by: null } : t)));
+      write(() => send("POST", "/api/unsort", { ids, key }));
+    },
+    [write],
+  );
 
-  const setMixed = useCallback((key: string, value: boolean) => setMixedKeys((m) => ({ ...m, [key]: value })), []);
+  const setMixed = useCallback(
+    (key: string, value: boolean) => {
+      setMixedKeys((m) => ({ ...m, [key]: value }));
+      write(() => send("PUT", "/api/payees", { key, mixed: value }));
+    },
+    [write],
+  );
 
   /** Cents, or null to clear. */
-  const setCap = useCallback((category: string, cents: number | null) => setCaps((c) => ({ ...c, [category]: cents })), []);
+  const setCap = useCallback(
+    (category: string, cents: number | null) => {
+      setCaps((c) => ({ ...c, [category]: cents }));
+      write(() => send("PUT", `/api/caps/${category}`, { amount: cents }));
+    },
+    [write],
+  );
+
+  /** A payment he adds (PayLah or cash). Resolves once it's saved and the screen has reloaded. */
+  const addEntry = useCallback(
+    async (e: NewEntry) => {
+      if (dry) {
+        const t: Txn = { id: -Date.now(), date: e.date, posted: null, amount: -e.amount, foreign_currency: null, foreign_amount: null, payee: e.payee, name: e.payee, kind: "spend", category: e.category ?? null, category_by: e.category ? "eldon" : null, guess: null, status: "logged", account: e.account, sources: [{ source: "page", import_id: null, page: null, file: false }] };
+        setTxns((ts) => ts && [...ts, t]);
+        return;
+      }
+      await send("POST", "/api/txns", e);
+      await load();
+    },
+    [load],
+  );
+
+  /** Removes a payment he added. */
+  const removeEntry = useCallback(
+    async (id: number) => {
+      setTxns((ts) => ts && ts.filter((t) => t.id !== id));
+      if (dry) return;
+      await send("DELETE", `/api/txns/${id}`).catch((e) => setProblem((e as Error).message));
+      await load();
+    },
+    [load],
+  );
+
+  /** A UOB download, read and imported on the server. Throws with the server's reason if it can't be read. */
+  const importPdf = useCallback(
+    async (file: File): Promise<ImportResult> => {
+      // Dry: a made-up result after a moment, so the page's states can be looked at
+      if (dry) {
+        await new Promise((r) => setTimeout(r, 600));
+        if (!/\.pdf$/i.test(file.name)) throw new Error("That isn't a PDF.");
+        return { id: 0, kind: "card", lines: 12, stray: 0, added: 3, matched: 1, known: 8, sorted: 2, unsure: 1, claude: null };
+      }
+      const r = await send<ImportResult>("POST", "/api/import", file, "application/pdf", { "x-file-name": encodeURIComponent(file.name) });
+      await load();
+      return r;
+    },
+    [load],
+  );
 
   /** The last n full months before this one, for a category: what was sorted into it, and what Claude guesses is waiting. */
   const history = useCallback(
@@ -235,6 +395,13 @@ export function useLedger() {
   return {
     loading: !txns,
     error,
+    /** A write that failed, until dismissed */
+    problem,
+    dismissProblem: () => setProblem(null),
+    imports,
+    addEntry,
+    removeEntry,
+    importPdf,
     categories,
     /** Newest first; this month first even when it has nothing yet */
     months,

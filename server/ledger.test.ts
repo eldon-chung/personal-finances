@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb, type Db } from "./db.ts";
-import { importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, setCategory, setMixed, sortPayee, sortQueue, type Txn } from "./ledger.ts";
+import { imports, importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, unsort, type Txn } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { parseUobText } from "./parse/uob-sms.ts";
 import { BANK, CARD } from "./parse/fixtures.ts";
@@ -179,4 +179,38 @@ test("payee names", () => {
   assert.equal(payeeName("Inward DR - GIRO Income Tax TAXS S1234567Z IRAS"), "GIRO: Income Tax IRAS");
   assert.equal(payeeName("HAINANAIR 00000002IHBCMSINGAPORE"), "Hainanair");
   assert.equal(payeeName("KFC VIVO 573"), "KFC Vivo 573");
+});
+
+test("statements keep their file: charges link to its page, and a re-import links older ones", () => {
+  const db = fresh();
+  // Imported once before PDFs were kept
+  importStatement(db, parseUobStatement(CARD));
+  const refund = byPayee(db, "TEST REFUND")[0]!;
+  assert.deepEqual(sources(db, [refund.id]).get(refund.id), [{ source: "card-download", import_id: 1, page: 2, file: false }]);
+  // The same download again, now kept: nothing new, and the old lines point at it
+  const r = importStatement(db, parseUobStatement(CARD), { sha: "abc", name: "card.pdf" });
+  assert.deepEqual([r.added, r.known], [0, 10]);
+  assert.deepEqual(sources(db, [refund.id]).get(refund.id), [{ source: "card-download", import_id: r.importId, page: 2, file: true }]);
+  assert.deepEqual(imports(db).map((i) => [i.id, i.name, i.file, i.account]), [[2, "card.pdf", true, "UOB card"], [1, null, false, "UOB card"]]);
+  // An entry he added on the page is told apart from the bot's
+  const id = logEntry(db, { account: "cash", date: "2026-11-30", amount: 420, payee: "kopi", category: "food", key: "page:x" });
+  assert.equal(sources(db, [id]).get(id)![0]!.source, "page");
+});
+
+test("undo puts charges back, and takes back his answer for the payee; only his entries can be removed", () => {
+  const db = fresh();
+  text(db, cardText("4.20", "05/11/26", "KOPI CORNER"));
+  text(db, cardText("3.80", "06/11/26", "KOPI CORNER"));
+  assert.equal(sortPayee(db, "KOPI CORNER", "food"), 2);
+  const ids = byPayee(db, "KOPI").map((t) => t.id);
+  assert.equal(unsort(db, ids, "KOPI CORNER"), 2);
+  assert.deepEqual(sortQueue(db).map((g) => [g.key, g.n]), [["KOPI CORNER", 2]]);
+  // His answer is gone, so the next charge isn't sorted by it
+  const next = text(db, cardText("4.50", "08/11/26", "KOPI CORNER"));
+  assert.equal(txns(db).find((t) => t.id === next.txnId)!.category, null);
+
+  assert.equal(removeEntry(db, ids[0]!), false);
+  const mine = logEntry(db, { account: "wallet", date: "2026-11-30", amount: 1250, payee: "chicken rice", key: "page:y" });
+  assert.equal(removeEntry(db, mine), true);
+  assert.equal(txns(db).some((t) => t.id === mine), false);
 });

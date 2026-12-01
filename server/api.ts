@@ -1,22 +1,33 @@
-// The app's API, under /api. The slice's screen (spending by month and category, and setting
-// the caps) is built on it in the design session; until then a bare upload page stands in.
+// The app's API, under /api, for its screen (web/): spending by month and category, sorting,
+// the caps, entries he adds, and his UOB downloads, whose PDFs are kept here so a charge links to
+// the page it's on. Statements are read on this server and never sent anywhere.
 
 import type { FastifyInstance } from "fastify";
+import { createHash } from "node:crypto";
+import { mkdirSync, existsSync, createReadStream } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { Db } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
-import { importStatement, monthSpending, payeeName, setCategory, setMixed, sortPayee, sortQueue, uncategorised } from "./ledger.ts";
+import {
+  importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
+} from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
-export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
+/** docs: where statement PDFs are kept, named by their sha256 */
+export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string) {
+  mkdirSync(docs, { recursive: true });
   // Writes must come from the app's own page: JSON or a PDF, and from its own origin.
   app.addHook("onRequest", async (req, reply) => {
     if (req.method === "GET" || req.method === "HEAD") return;
     const origin = req.headers.origin;
     if (origin && new URL(origin).host !== req.headers.host) return reply.code(403).send({ error: "Not from this site." });
+    if (req.method === "DELETE") return;
     const type = req.headers["content-type"] ?? "";
     if (!/^application\/(json|pdf)\b/.test(type)) return reply.code(415).send({ error: "Send JSON or a PDF." });
   });
@@ -46,8 +57,9 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
          from txns t join accounts a on a.id = t.account_id
          where substr(t.date, 1, 7) = ? and t.kind in ('spend', 'refund') order by t.date desc, t.id desc`,
       )
-      .all(m) as { payee: string }[];
-    return { month: m, spending: monthSpending(db, m), txns: txns.map((t) => ({ ...t, name: payeeName(t.payee) })) };
+      .all(m) as { id: number; payee: string }[];
+    const src = sources(db, txns.map((t) => t.id));
+    return { month: m, spending: monthSpending(db, m), txns: txns.map((t) => ({ ...t, name: payeeName(t.payee), sources: src.get(t.id) ?? [] })) };
   });
 
   app.put<{ Params: { category: string }; Body: { amount: number | null } }>("/api/caps/:category", async (req, reply) => {
@@ -73,7 +85,44 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
     }
   });
 
-  /** A UOB download: read on this server, imported, and the new spending sorted. */
+  /** Undo: charges back to unsorted, and with a payee's key, his answer for it. */
+  app.post<{ Body: { ids: number[]; key?: string } }>("/api/unsort", async (req, reply) => {
+    const { ids, key } = req.body ?? {};
+    if (!Array.isArray(ids) || !ids.every(Number.isInteger)) return reply.code(400).send({ error: "Which charges?" });
+    return { changed: unsort(db, ids, typeof key === "string" && key ? key : undefined) };
+  });
+
+  /** A payment he adds on the page (PayLah or cash), as he'd log it on the bot. */
+  app.post<{ Body: { date: string; amount: number; payee: string; category?: string; account: "wallet" | "cash" } }>("/api/txns", async (req, reply) => {
+    const { date, amount, payee, category, account } = req.body ?? {};
+    if (typeof date !== "string" || !DAY.test(date)) return reply.code(400).send({ error: "Try a date like 2026-11-24." });
+    if (!Number.isInteger(amount) || amount <= 0) return reply.code(400).send({ error: "The amount is whole cents, more than 0." });
+    if (typeof payee !== "string" || !payee.trim()) return reply.code(400).send({ error: "What was it for?" });
+    if (account !== "wallet" && account !== "cash") return reply.code(400).send({ error: "PayLah or cash?" });
+    if (category != null && !db.prepare("select 1 from categories where key = ?").get(category)) return reply.code(400).send({ error: "No such category." });
+    const id = logEntry(db, { account, date, amount, payee: payee.trim(), category: category ?? undefined, key: `page:${crypto.randomUUID()}` });
+    return { id };
+  });
+
+  /** Removes a payment he added. Charges from UOB stay. */
+  app.delete<{ Params: { id: string } }>("/api/txns/:id", async (req, reply) => {
+    if (!removeEntry(db, Number(req.params.id))) return reply.code(404).send({ error: "Only payments you added can be removed." });
+    return { removed: true };
+  });
+
+  /** The statements imported, newest first. */
+  app.get("/api/imports", async () => ({ imports: imports(db) }));
+
+  /** A statement's PDF, as uploaded. */
+  app.get<{ Params: { id: string } }>("/api/imports/:id/file", async (req, reply) => {
+    const f = importFile(db, Number(req.params.id));
+    const path = f && join(docs, `${f.sha}.pdf`);
+    if (!f || !path || !existsSync(path)) return reply.code(404).send({ error: "That statement's PDF isn't kept." });
+    const name = (f.name ?? "statement.pdf").replace(/[^\w .()-]+/g, "_");
+    return reply.type("application/pdf").header("content-disposition", `inline; filename="${name}"`).header("cache-control", "private, max-age=86400").send(createReadStream(path));
+  });
+
+  /** A UOB download: read on this server, kept, imported, and the new spending sorted. */
   app.post("/api/import", async (req, reply) => {
     const body = req.body as Buffer;
     if (!Buffer.isBuffer(body) || body.subarray(0, 5).toString() !== "%PDF-") return reply.code(400).send({ error: "That isn't a PDF." });
@@ -84,7 +133,16 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
       // The message names a line or a field, never the document's text.
       return reply.code(422).send({ error: `Couldn't read it: ${(e as Error).message}` });
     }
-    const r = importStatement(db, s);
+    const sha = createHash("sha256").update(body).digest("hex");
+    const path = join(docs, `${sha}.pdf`);
+    if (!existsSync(path)) await writeFile(path, body, { mode: 0o600 });
+    let name: string | null = null;
+    try {
+      name = decodeURIComponent(String(req.headers["x-file-name"] ?? "")).slice(0, 200) || null;
+    } catch {
+      name = null;
+    }
+    const r = importStatement(db, s, { sha, name });
     let sorted = 0, unsure = 0, claude: string | null = null;
     if (ask && r.addedIds.length) {
       try {
@@ -95,7 +153,7 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null) {
         claude = (e as Error).message;
       }
     }
-    return { kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
+    return { id: r.importId, kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
   });
 
   /** What's waiting to be sorted, by payee. */

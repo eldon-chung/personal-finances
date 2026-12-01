@@ -113,6 +113,12 @@ const SCHEMA = [
     at text not null default (datetime('now'))
   );
   `,
+  // 3: statements kept on the server, so a charge links to the page of the PDF it's on
+  `
+  alter table imports add column file text;
+  alter table imports add column name text;
+  alter table records add column page integer;
+  `,
 ];
 
 export type Db = DatabaseSync;

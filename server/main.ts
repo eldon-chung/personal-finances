@@ -1,23 +1,30 @@
-// The finance app: the API and its page, and the bot, in one process.
+// The finance app: the API, the built screen (web/), and the bot, in one process.
 
 import Fastify from "fastify";
+import fastifyStatic from "@fastify/static";
 import { readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { api } from "./api.ts";
 import { Bot } from "./bot.ts";
 import { apiAsk } from "./claude.ts";
 import { config } from "./config.ts";
 import { openDb } from "./db.ts";
-import { PAGE } from "./page.ts";
 import { today } from "./clock.ts";
 
 const db = openDb(join(config.dataDir, "finances.db"));
 const ask = apiAsk();
 const app = Fastify({ logger: { level: "warn" } });
 
-api(app, db, ask);
-app.get("/", async (_req, reply) => reply.type("text/html").send(PAGE));
+api(app, db, ask, join(config.dataDir, "documents"));
+// The screen, built by Vite (npm run build). In development Vite serves it instead.
+if (config.webDist) {
+  await app.register(fastifyStatic, { root: resolve(config.webDist), wildcard: false });
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith("/api/")) return reply.code(404).send({ error: "Not found" });
+    return reply.sendFile("index.html");
+  });
+}
 app.get("/api/health", async () => ({ ok: true, bot: !!bot, claude: !!ask }));
 
 const bot = config.bot.enabled && config.bot.token && config.bot.chatId ? new Bot(db, config.bot.token, config.bot.chatId, ask, config.pageUrl) : null;

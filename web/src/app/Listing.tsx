@@ -1,11 +1,11 @@
-// Broadsheet · Awaiting listing: what's unsorted, by payee, worked through like a triage queue.
+// The Ledger · Awaiting listing: what's unsorted, by payee, worked through like a triage queue.
 // j/k or ↓/↑ move, Enter takes Claude's guess, 1–7 a category, m mixed, a Claude's guesses for
 // every line of a mixed payee, u undo. Tapping works the same on the phone.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
-import type { Category, Ledger, SortCharge, SortPayee } from "../../data.ts";
-import { dayDate, monthName } from "../../format.ts";
+import type { Category, Ledger, SortCharge, SortPayee } from "../data.ts";
+import { dayDate, monthName } from "../format.ts";
 import { fig, reduced } from "./util.ts";
 
 type Item = { kind: "payee"; id: string; p: SortPayee } | { kind: "charge"; id: string; p: SortPayee; c: SortCharge };
@@ -19,6 +19,8 @@ interface Done {
   ids: number[];
   key: string;
   label: string;
+  /** One answer for the whole payee, so undo takes back his answer for it too */
+  payee?: boolean;
 }
 
 const span = (p: SortPayee) => {
@@ -114,7 +116,7 @@ export function Listing({ l }: { l: Ledger }) {
   function answer(it: Item, cat: string) {
     if (it.kind === "payee") {
       const ids = it.p.charges.map((c) => c.id);
-      setDone((d) => [...d, { ids, key: it.p.key, label: `${it.p.name} → ${nameOf(cat)}${ids.length > 1 ? ` (${ids.length})` : ""}` }]);
+      setDone((d) => [...d, { ids, key: it.p.key, payee: true, label: `${it.p.name} → ${nameOf(cat)}${ids.length > 1 ? ` (${ids.length})` : ""}` }]);
       leave(it.id, () => l.sortPayee(it.p.key, cat));
     } else {
       setDone((d) => [...d, { ids: [it.c.id], key: it.p.key, label: `${it.p.name}, ${dayDate(it.c.date, false)} → ${nameOf(cat)}` }]);
@@ -136,7 +138,7 @@ export function Listing({ l }: { l: Ledger }) {
     const last = done.at(-1);
     if (!last) return;
     setDone((d) => d.slice(0, -1));
-    l.unsort(last.ids);
+    l.unsort(last.ids, last.payee ? last.key : undefined);
     const p = l.queue.find((x) => x.key === last.key);
     setWant({ key: last.key, kind: p?.mixed ? "charge" : "payee" });
   }
@@ -324,7 +326,7 @@ export function Listing({ l }: { l: Ledger }) {
   );
 }
 
-function Choices({ cats, guess, onPick, mixed, onMixed }: { cats: Category[]; guess: string | null; onPick: (c: string) => void; mixed: boolean; onMixed: () => void }) {
+export function Choices({ cats, guess, onPick, mixed, onMixed }: { cats: Category[]; guess: string | null; onPick: (c: string) => void; mixed: boolean; onMixed?: () => void }) {
   return (
     <div className="bs-choices" onClick={(e) => e.stopPropagation()}>
       {cats.map((c, i) => (
@@ -333,7 +335,7 @@ function Choices({ cats, guess, onPick, mixed, onMixed }: { cats: Category[]; gu
           {c.name}
         </button>
       ))}
-      {!mixed ? (
+      {!mixed && onMixed ? (
         <button className={"bs-choice bs-choice-mixed" + (guess === MIXED ? " guess" : "")} onClick={onMixed}>
           <kbd>{guess === MIXED ? "↵" : "m"}</kbd>Mixed
         </button>
