@@ -76,6 +76,12 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **The "before" is a cooling-off wishlist.** Anything over an amount he sets goes on a wishlist instead of being bought. After a wait, the bot asks whether he still wants it. The amount and the wait aren't set yet. Offered and not picked: budget left pushed to him, a "can I afford this?" check, a warning near a limit.
 - **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the likely source. His phone is Android, so they can be forwarded to the platform automatically.
 - **Budget by a few caps, not envelopes.** In his words: "a reasonable amount spent on food, and reasonable amount on groceries, the rest are more or less fixed and the remainder should go into savings."
+- **Three caps: food, groceries, and discretionary** (his name) for everything else that isn't fixed: gear, books, clothes, going out. The wishlist catches the big discretionary buys. The cap catches the many small ones.
+- **Caps start from what he actually spent** over the last few months, shown to him first. He sets them from there ("likely i'll be sad seeing the numbers").
+
+**Fixed costs:** rent by GIRO. The phone plan, subscriptions and the Great Eastern premium are on the card. Transport varies, so it isn't fixed.
+
+**Savings** is what's left in UOB plus what goes to moomoo. In his head moomoo counts as savings. There's no separate savings account, so the platform has to work savings out: what came in, minus what was spent.
 
 ## Why not Actual Budget
 
