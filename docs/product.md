@@ -33,6 +33,49 @@ All four, knowing it's a lot. His ideas are scattered, so this list is a startin
 
 **Claude can step in for him.** He wants Claude to be able to act on his finances, and maybe to work with the platform directly (he wondered whether that needs MCP).
 
+## His money today (2026-12-01)
+
+| Kind | What he has |
+| --- | --- |
+| Banks | UOB (his main account) and DBS |
+| Credit card | One, from UOB |
+| CPF | None yet |
+| Brokerage | moomoo |
+| Insurance | Great Eastern |
+| Crypto, loans | None |
+
+**What he checks:** his balance, and whether the card bill is due. Nothing for budgeting, and nothing regular since Actual Budget.
+
+**What set this off:** he worries that his money isn't going up, and he hasn't paid enough attention to know why. In his words, he doesn't know:
+- "where the money is going";
+- "how to budget properly and stick to it".
+
+**What he wants first:** to "track expenses, discourage my own spending, stick to a budget". He expects to find more he should be doing as he gets organised.
+
+**Money in:** almost all of it is his monthly salary, paid by GIRO, with a PDF payslip.
+
+**Money out:**
+- Mostly on the UOB card, sometimes PayLah.
+- moomoo takes a recurring investment every other Monday. He thinks it's charged to the card: to confirm on a statement. Either way it's investing, not spending, and must count that way.
+
+## Spending
+
+**The purchases he regrets** (2026-12-01), the big ones over the last year:
+- an espresso machine and the equipment around it;
+- books on learning to trade, because he wants to learn it.
+
+Compression shorts for training were big too, but needed: without them his would tear and he'd have none to wear. So not every big purchase is a mistake, and the platform shouldn't treat them all alike.
+
+The regrets are considered purchases for hobbies, not a daily drip. "Too many things I've been buying." He wants "to go back to being frugal".
+
+**Before and after.** It "should stop me before I spend but also show my expenditures".
+
+**Logging:** he suggested his Telegram bot, `BipBeepBot` (the scheduler's), to help log expenses.
+
+**Decided (2026-12-01):**
+- **The "before" is a cooling-off wishlist.** Anything over an amount he sets goes on a wishlist instead of being bought. After a wait, the bot asks whether he still wants it. The amount and the wait aren't set yet. Offered and not picked: budget left pushed to him, a "can I afford this?" check, a warning near a limit.
+- **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the likely source. How they reach the platform is open.
+
 ## Why not Actual Budget
 
 He ran Actual Budget on the OptiPlex until 2026-11-28. It didn't stick:
@@ -52,9 +95,7 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 ## Open questions (the interview's agenda)
 
 **Today**
-- How does he handle money now: which banks, cards, apps or spreadsheets? What does he check, and how often?
-- Which accounts exist: banks, cards, CPF (OA, SA, MA), brokerages, crypto, insurance, loans, property? In which currencies?
-- The last few times he wanted to know something about his money: what was it, and what did he do?
+- Currencies: is anything held outside SGD (moomoo, likely USD)?
 
 **Spending**
 - Which questions should it answer ("can I afford this?", "where did October go?")?
@@ -73,7 +114,8 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 - Which goals, over what horizon? Which "what if" questions?
 
 **Getting data in**
-- Which documents exactly: which banks, which payslip, which kinds of receipts? Samples go in `~/finance-samples` on the ODROID.
+- Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, and his payslip (PDF). Which kinds of receipts, if any? Samples go in `~/finance-samples` on the ODROID.
+- Does the moomoo investment come off the card or a bank account?
 - Is sending a document to Claude's API acceptable, or should all parsing stay on his servers?
 - Manual entry: from where (phone, desktop, a chat with Claude)? How fast must it be?
 
