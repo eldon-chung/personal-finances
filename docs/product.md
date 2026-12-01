@@ -74,14 +74,19 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 
 **Decided (2026-12-01):**
 - **The "before" is a cooling-off wishlist.** Anything over an amount he sets goes on a wishlist instead of being bought. After a wait, the bot asks whether he still wants it. The amount and the wait aren't set yet. Offered and not picked: budget left pushed to him, a "can I afford this?" check, a warning near a limit.
-- **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the likely source. How they reach the platform is open.
+- **Charges show up the same day,** not at the monthly statement. UOB texts him for each card charge (SMS), so those texts are the likely source. His phone is Android, so they can be forwarded to the platform automatically.
+- **Budget by a few caps, not envelopes.** In his words: "a reasonable amount spent on food, and reasonable amount on groceries, the rest are more or less fixed and the remainder should go into savings."
 
 ## Why not Actual Budget
 
 He ran Actual Budget on the OptiPlex until 2026-11-28. It didn't stick:
 - he couldn't quite figure out how to use it;
-- it was inflexible in some ways (which ways: an open question);
+- it was inflexible in some ways;
 - it had no way for Claude to help.
+
+What went wrong, in his words (2026-12-01): "having to assign was kinda annoying. honestly the whole shebang". The envelopes were "too rigid for me for some odd reason to the point i couldnt wrap my head around it". He named nothing he liked.
+
+So: no assigning every dollar, and no envelopes.
 
 ## Proposed, not decided
 
@@ -122,9 +127,6 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 **Claude's part**
 - What should "stepping in" look like: categorising, catching mistakes, answering questions, a monthly review, reminders?
 - What may Claude change on its own, and what waits for his OK?
-
-**Actual Budget**
-- Which parts felt inflexible? Was anything about it good?
 
 **The first slice**
 - What's the smallest thing he'd use next week, end to end, on his real data?
