@@ -79,9 +79,21 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **Three caps: food, groceries, and discretionary** (his name) for everything else that isn't fixed: gear, books, clothes, going out. The wishlist catches the big discretionary buys. The cap catches the many small ones.
 - **Caps start from what he actually spent** over the last few months, shown to him first. He sets them from there ("likely i'll be sad seeing the numbers").
 
+- **Transport is tracked, with no cap.**
+- **Food counts only his share.** He sometimes pays for a group meal on the card and friends PayLah him back. How his share gets marked is open.
+
 **Fixed costs:** rent by GIRO. The phone plan, subscriptions and the Great Eastern premium are on the card. Transport varies, so it isn't fixed.
 
 **Savings** is what's left in UOB plus what goes to moomoo. In his head moomoo counts as savings. There's no separate savings account, so the platform has to work savings out: what came in, minus what was spent.
+
+## Net worth
+
+His worry is that his money isn't going up.
+
+**Decided (2026-12-01):**
+- **Lead with what he saved each month:** what came in, minus what went out, with the moomoo money counted as saved. His spending choices move this number. The market doesn't.
+- **Net worth comes second:** UOB, DBS and moomoo added up, month by month. It also moves with the market, so a bad month for stocks can hide a good month of saving.
+- **The Great Eastern policy is pure cover,** with no cash value. It isn't part of net worth, and its premium is a fixed cost.
 
 ## Why not Actual Budget
 
@@ -109,13 +121,13 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 - Currencies: is anything held outside SGD (moomoo, likely USD)?
 
 **Spending**
-- Which questions should it answer ("can I afford this?", "where did October go?")?
-- Categories: his own, or a standard set? Budgets, or just tracking?
-- Shared costs, reimbursements, refunds, transfers between his own accounts: how should they count?
+- Splits: how does his share get marked, and how is a friend's PayLah matched to the meal it pays back?
+- Does the bot message him about each charge, only the ones it's unsure of, or none?
+- The wishlist's amount and wait.
+- Refunds, and transfers between his own accounts (UOB, DBS, moomoo): they shouldn't count as spending or income.
 
 **Net worth**
-- What counts, and how often should it be updated?
-- CPF: tracked by account, and from where (statements, his own entries)?
+- CPF, once he has it.
 
 **Investments**
 - Which brokerages, and what to track: holdings, cost, returns, dividends, allocation?
