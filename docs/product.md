@@ -134,7 +134,7 @@ His worry is that his money isn't going up.
   - catch odd things: duplicates, a subscription that went up, a forgotten one, a payback that never came.
 - **And, in his words:** "clean up potential bookkeeping issues", and "help me spot expenditures i can cut".
 - **Claude sees transactions, not documents.** Charges, merchants, amounts and totals may go to Anthropic's API. Statements and payslips are parsed on his servers and never sent whole.
-- **The app calls Claude with his own API key** (decided 2026-12-01, in the stack session), billed apart from his Claude subscription. A charge the rules can't place goes to Claude as it arrives, and the bot asks him only when Claude is unsure too. Offered and not picked: no API, with Claude helping only in Claude Code sessions.
+- **The app calls Claude with his own API key** (decided 2026-12-01, in the stack session), billed apart from his Claude subscription. His first key, made 2026-12-01, lasts 30 days: renew it by 2026-12-31. If it's refused, the bot says so once and asks him about each new charge meanwhile. A charge the rules can't place goes to Claude as it arrives, and the bot asks him only when Claude is unsure too. Offered and not picked: no API, with Claude helping only in Claude Code sessions.
 - **Claude may set categories on its own,** and he can fix them. Everything else (adding or deleting entries, splits, caps) waits for his OK on the bot.
 
 **Claude patches the platform too.** "On a meta level i find that having you able to patch the platform according to my needs is helpful too. 'this feature is giving friction' etc." The platform is meant to keep changing as he uses it.
@@ -181,7 +181,7 @@ Read from scrambled copies only (see "How the parsers get built").
 - Claude reads only the scrambled copy, never the original. That shows the layout, the columns, the date format, and how credits and wrapped lines look, without any merchants, amounts or names.
 - The parser then runs on the real statements on his server and checks itself against each statement's own totals. Only pass or fail, and counts, come back to Claude.
 
-**Built in the stack session (2026-12-01):** the parsers, the import with its matching, Claude's categorising, the bot and the API, for `ledger.lyena.top`, with a bare upload page until the design session. **Next:** design directions on his real transactions for the screen and the bot's replies, then the MCP server (see `CLAUDE.md`).
+**Built in the stack session (2026-12-01):** the parsers, the import with its matching, Claude's categorising, the bot and the API. **Running at `ledger.lyena.top` since 2026-12-01,** on the ODROID, with a bare upload page until the design session. His card and bank downloads are in: Claude sorted 438 charges it was sure of; 214 wait for him, from 64 payees (the top 10 cover 140), and answering a payee once sorts all its charges. **Next:** design directions on his real transactions for the screen and the bot's replies, then the MCP server (see `CLAUDE.md`).
 
 ## Why not Actual Budget
 
@@ -202,7 +202,7 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - **SQLite** through Node's built-in `node:sqlite`. It's one user and little data, so there's no database container, and backing it up means copying one file.
 - **One foundation, four views.** Accounts, and the transactions, balances and holdings in them, feed all four areas. Build order: getting data in first (where Actual Budget lost him), then spending, net worth, investments, and planning last.
 - **Parsers by kind, all on his servers.** Statements are read through `pdftotext -layout`, the tool the scrambler uses, so a parser sees what its scrambled copy shows, unmasked. UOB's texts arrive as text on the bot.
-- **The bot** is the app's own (above). It long-polls Telegram, which needs no way in from the internet, and answers only his chat.
+- **The bot** is the app's own (above). It long-polls Telegram, which needs no way in from the internet, and answers only him: his private chat, and messages sent by him (he asked, 2026-12-01). Anyone else gets no reply at all.
 - **Claude through an MCP server** in the same app, after the import works. A few tools (look up spending, fix categories, add an entry, run a projection) let Claude Code on any of his machines on the tailnet act through the app's own rules instead of editing the database. Changes Claude suggests wait for his OK on the bot. Claude in the browser or the phone app can't reach it: as far as Claude knows, those connectors connect from Anthropic's side, and his servers aren't on the internet.
 - **A thin first slice he uses within days,** then rounds, as with his designs.
 - **Statements come in through the app's page,** over the tailnet. Sending them to the bot would put whole statements on Telegram's servers, so that waits for his say.

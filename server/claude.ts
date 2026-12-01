@@ -41,6 +41,11 @@ export function describe(t: Txn & { account_kind?: string }) {
   };
 }
 
+/** The key was refused: expired, revoked or wrong. (Eldon's first key lasts 30 days.) */
+export function keyRefused(e: unknown): boolean {
+  return e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError;
+}
+
 export type Ask = (system: string, user: string, schema: Record<string, unknown>) => Promise<string>;
 
 /** Calls the API with Eldon's key (ANTHROPIC_API_KEY). */

@@ -9,7 +9,7 @@
 // It speaks unasked only when it needs him: a charge neither the rules nor Claude can place.
 
 import type { Db } from "./db.ts";
-import { categorise, type Ask } from "./claude.ts";
+import { categorise, keyRefused, type Ask } from "./claude.ts";
 import { importText, logEntry, monthSpending, setCategory, type Txn } from "./ledger.ts";
 import { parseUobTexts } from "./parse/uob-sms.ts";
 import { HELP, esc, leftLine, leftView, money, readEntry, readLeft } from "./bot-text.ts";
@@ -17,25 +17,39 @@ import { thisMonth, today } from "./clock.ts";
 
 interface TgMessage {
   message_id: number;
-  chat: { id: number };
+  chat: { id: number; type?: string };
+  from?: { id: number };
   text?: string;
   caption?: string;
   document?: unknown;
 }
 interface TgCallback {
   id: string;
+  from?: { id: number };
   data?: string;
   message?: TgMessage;
 }
-interface TgUpdate {
+export interface TgUpdate {
   update_id: number;
   message?: TgMessage;
   callback_query?: TgCallback;
 }
+/**
+ * Only Eldon: his private chat with the bot, and a message or button press sent by him. (In a
+ * private chat the chat's id is his user id.) Groups, channels and other people are ignored.
+ */
+export function fromEldon(u: TgUpdate, me: number): boolean {
+  const m = u.message ?? u.callback_query?.message;
+  const from = u.message ? u.message.from?.id : u.callback_query?.from?.id;
+  return !!m && m.chat.id === me && (m.chat.type ?? "private") === "private" && from === me;
+}
+
 type Buttons = { text: string; callback_data: string }[][];
 
 export class Bot {
   private stopped = false;
+  /** Said once per run, not on every charge */
+  private keyWarned = false;
   private offset: number | undefined;
 
   private db: Db;
@@ -90,8 +104,7 @@ export class Bot {
         const ups = await this.tg<TgUpdate[]>("getUpdates", { timeout: 50, allowed_updates: ["message", "callback_query"], ...(this.offset ? { offset: this.offset } : {}) });
         for (const u of ups) {
           this.offset = u.update_id + 1;
-          const chat = u.message?.chat.id ?? u.callback_query?.message?.chat.id;
-          if (chat !== this.chatId) continue; // a private bot: other chats get nothing
+          if (!fromEldon(u, this.chatId)) continue; // anyone else gets nothing, not even a reply
           try {
             if (u.message) await this.onMessage(u.message);
             else if (u.callback_query) await this.onButton(u.callback_query);
@@ -154,6 +167,10 @@ export class Bot {
         guess = g[0]?.category;
       } catch (e) {
         console.error("[bot] categorise:", (e as Error).message);
+        if (keyRefused(e) && !this.keyWarned) {
+          this.keyWarned = true;
+          await this.send("Claude's API key was refused, so I'll ask you about each new charge until it's renewed.");
+        }
       }
       t = this.txn(txnId);
     }

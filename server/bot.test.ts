@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb } from "./db.ts";
-import { Bot } from "./bot.ts";
+import { Bot, fromEldon } from "./bot.ts";
 import type { Ask } from "./claude.ts";
 import type { Txn } from "./ledger.ts";
 import { today } from "./clock.ts";
@@ -71,4 +71,17 @@ test("what's left, and things it doesn't follow", async () => {
   assert.equal(r.said().at(-1), "$200.00 left in Groceries");
   await r.msg("hello");
   assert.match(r.said().at(-1)!, /didn't follow/);
+});
+
+test("only Eldon: his private chat, sent by him", () => {
+  const msg = (chat: number, from: number | undefined, type = "private") => ({ update_id: 1, message: { message_id: 1, chat: { id: chat, type }, ...(from === undefined ? {} : { from: { id: from } }), text: "/left" } });
+  assert.equal(fromEldon(msg(ME, ME), ME), true);
+  assert.equal(fromEldon(msg(7, 7), ME), false); // someone else's chat with the bot
+  assert.equal(fromEldon(msg(-100, ME, "group"), ME), false); // him, but in a group
+  assert.equal(fromEldon(msg(ME, 7), ME), false); // not sent by him
+  assert.equal(fromEldon(msg(ME, undefined), ME), false); // no sender
+  const press = (from: number) => ({ update_id: 2, callback_query: { id: "q", from: { id: from }, data: "pick:1", message: { message_id: 5, chat: { id: ME, type: "private" } } } });
+  assert.equal(fromEldon(press(ME), ME), true);
+  assert.equal(fromEldon(press(7), ME), false);
+  assert.equal(fromEldon({ update_id: 3 }, ME), false);
 });
