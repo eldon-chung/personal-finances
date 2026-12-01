@@ -1,0 +1,12 @@
+# Eldon's real financial data never goes in git (CLAUDE.md, "Rules").
+# Samples live outside the repo, in ~/finance-samples; these guard the usual places anyway.
+data/
+samples/
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+
+node_modules/
+dist/
