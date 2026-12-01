@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him. Status (2026-12-01): **planning, no code yet.** Next: an interview with Eldon about his use cases, written into `docs/product.md` as it goes.
+Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him. Status (2026-12-01): **interviewed, no code yet.** The interview is in `docs/product.md`, and so is the first slice (live caps). Next: design directions and the stack, each in its own session.
 
 ## Where it lives
 
@@ -18,7 +18,7 @@ How both servers are set up, and their rules, are in `~/Code/nas-docs` (read its
 - **`docs/product.md`:** what it's for, what's decided, and the open questions. Read it before any work.
 - **`docs/designing-for-eldon.md`:** how he likes his platforms designed and how design work with him goes. Read it before any UI or design work.
 
-## The interview (the next step)
+## Interviewing Eldon (done 2026-12-01; the method, for later rounds)
 
 Eldon wants to be interviewed about his use cases before anything is built, as the scheduler and the media manager were. His ideas are scattered; the interview turns them into a product.
 

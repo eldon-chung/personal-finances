@@ -1,10 +1,10 @@
 # Product
 
-What the personal finances platform does for Eldon, and the decisions behind it. Started on 2026-12-01 from his first answers. The interview (see `CLAUDE.md`) fills in the rest.
+What the personal finances platform does for Eldon, and the decisions behind it. Started on 2026-12-01 from his first answers, and filled in by the interview the same day.
 
 ## In one line
 
-Not written yet. It comes out of the interview: one sentence on what the platform does for him, the way the media manager's is "paste a magnet, and the right files end up in the right folder of the right app".
+Every charge is sorted the day it happens, the bot tells him what's left under each cap, and each month shows what he kept. (A draft from the interview, 2026-12-01: his to change.)
 
 ## Who, where
 
@@ -14,11 +14,11 @@ Not written yet. It comes out of the interview: one sentence on what the platfor
 | Runs on | The OptiPlex, once built. Its data is backed up nightly to the ODROID (2026-12-01) |
 | Developed on | The ODROID, while the OptiPlex waits for its reinstall |
 | Reached at | Over the tailnet, like his other apps. The name isn't chosen |
-| Devices | Not settled. His other apps are used on desktop in Firefox, and the scheduler on his phone too |
+| Devices | Day to day, the bot on his Android phone. The screens aren't settled: his other apps are used on desktop in Firefox, and the scheduler on his phone too |
 
 ## What he wants (2026-12-01)
 
-All four, knowing it's a lot. His ideas are scattered, so this list is a starting point, not a spec.
+All four, knowing it's a lot. His ideas are scattered, so this list is a starting point, not a spec. The sections below, from the interview, refine it.
 
 | Area | What it means, so far |
 | --- | --- |
@@ -70,7 +70,7 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 
 **Before and after.** It "should stop me before I spend but also show my expenditures".
 
-**Logging:** he suggested his Telegram bot, `BipBeepBot` (the scheduler's), to help log expenses.
+**Logging:** he suggested his Telegram bot, `BipBeepBot` (the scheduler's), to help log expenses. **Decided (2026-12-01): finances shares it for now,** rather than having a bot of its own ("lazy to manage 2 separate API keys").
 
 **Decided (2026-12-01):**
 - **The "before" is a cooling-off wishlist.** Anything over an amount he sets goes on a wishlist instead of being bought. After a wait, the bot asks whether he still wants it. The amount and the wait aren't set yet. Offered and not picked: budget left pushed to him, a "can I afford this?" check, a warning near a limit.
@@ -78,7 +78,6 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **Budget by a few caps, not envelopes.** In his words: "a reasonable amount spent on food, and reasonable amount on groceries, the rest are more or less fixed and the remainder should go into savings."
 - **Three caps: food, groceries, and discretionary** (his name) for everything else that isn't fixed: gear, books, clothes, going out. The wishlist catches the big discretionary buys. The cap catches the many small ones.
 - **Caps start from what he actually spent** over the last few months, shown to him first. He sets them from there ("likely i'll be sad seeing the numbers").
-
 - **Transport is tracked, with no cap.**
 - **Food counts only his share.** He sometimes pays for a group meal on the card and friends PayLah him back. When a friend's PayLah arrives, the bot asks which charge it pays back ("paying back the $86 dinner on Sat?").
 - **The bot speaks only when it needs him:** when it can't tell a charge's category, and when a payback arrives. Not for every charge.
@@ -133,6 +132,26 @@ His worry is that his money isn't going up.
 
 **A backlog on the bot** (2026-12-01). He logs feature ideas and friction on the bot when they come up. Next time he opens Claude in a terminal, Claude works through the backlog. Or he opens Claude and says it straight away.
 
+## Later: insurance claims
+
+Far out, but he really wants it (2026-12-01). He files insurance claims regularly, and it's "a huge pain point". He wants to upload receipts, such as those for his regular medical visits, and have the platform make claiming easier. He expects it to be a pain to build too.
+
+A payout pays back a medical charge the way a friend's PayLah pays back a meal, so it fits the same payback model. Receipts are documents, so they're read on his servers (see Claude's part).
+
+## The first slice
+
+**Decided (2026-12-01): live caps.**
+1. His last 3 months of UOB statements (card and bank) are read on his servers. Charges are categorised, with Claude helping on the unclear ones.
+2. He sees them by month and category, and sets the food, groceries and discretionary caps.
+3. UOB's SMS are forwarded from his phone, so card charges land the same day.
+4. On `BipBeepBot` he logs PayLah payments and asks "how much is left in food?". After he logs, it says what's left.
+
+**Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
+
+**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out.
+
+**Next:** design directions and the stack, each in its own session.
+
 ## Why not Actual Budget
 
 He ran Actual Budget on the OptiPlex until 2026-11-28. It didn't stick:
@@ -144,16 +163,17 @@ What went wrong, in his words (2026-12-01): "having to assign was kinda annoying
 
 So: no assigning every dollar, and no envelopes.
 
-## Proposed, not decided
+## Proposed, for the stack session
 
-Claude's suggestions from 2026-12-01, for the interview to confirm or change:
+Claude's suggestions from 2026-12-01. The interview confirmed the first two in effect; the rest are for the stack session.
 
-- **One foundation, four views.** Accounts, and the transactions, balances and holdings in them, feed all four areas. Build order: the foundation and getting data in first (where Actual Budget lost him), then spending, net worth, investments, and planning last.
-- **Parsers by kind.** His own banks' statements and his payslip have fixed layouts: plain code reads them reliably, free, and nothing leaves his servers. Receipts vary, and are where Claude helps, which means sending them to Claude's API: his decision.
+- **One foundation, four views.** Accounts, and the transactions, balances and holdings in them, feed all four areas. Build order: the foundation and getting data in first (where Actual Budget lost him), then spending, net worth, investments, and planning last. The first slice follows it.
+- **Parsers by kind, all on his servers.** His statements, his payslip and UOB's SMS have fixed layouts, so plain code reads them reliably and for free. Receipts vary, but they're documents, so they're read on his servers too (decided 2026-12-01: Claude sees transactions, not documents).
 - **Claude through an MCP server.** The platform offers a few tools (look up spending, fix categories, add an entry, run a projection). Claude Code on any of his machines on the tailnet acts through the app's own rules instead of editing the database. Changes Claude suggests wait for his OK, like the media manager's delete buttons. Claude in the browser or phone app can't reach it: as far as Claude knows, those connectors connect from Anthropic's side, and his servers aren't on the internet.
 - **A thin first slice he uses within days,** then rounds, as with his designs: using it shows what matters faster than planning all four areas up front.
+- **Sharing `BipBeepBot`.** Telegram lets only one program poll a bot, so either the scheduler hands finance messages on to this app, or the bot moves into a small service both apps use.
 
-## Open questions (the interview's agenda)
+## Open questions
 
 **Spending**
 - The wishlist's amount and wait.
@@ -166,9 +186,8 @@ Claude's suggestions from 2026-12-01, for the interview to confirm or change:
 - Rough timing for the home, and the retirement age he has in mind. Built last, so this can wait.
 
 **Getting data in**
-- Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, and his payslip (PDF). Which kinds of receipts, if any? Samples go in `~/finance-samples` on the ODROID.
+- Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
 - Does the moomoo investment come off the card or a bank account?
-- Manual entry is on the bot. The scheduler already runs `BipBeepBot`: share it, or give finances a bot of its own?
 
-**The first slice**
-- What's the smallest thing he'd use next week, end to end, on his real data?
+**Insurance claims**
+- Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
