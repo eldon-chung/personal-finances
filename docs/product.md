@@ -173,7 +173,7 @@ Read from scrambled copies only (see "How the parsers get built").
 - Claude reads only the scrambled copy, never the original. That shows the layout, the columns, the date format, and how credits and wrapped lines look, without any merchants, amounts or names.
 - The parser then runs on the real statements on his server and checks itself against each statement's own totals. Only pass or fail, and counts, come back to Claude.
 
-**Next:** design directions and the stack, each in its own session.
+**Next:** the stack and the parsers, then design directions on his real transactions, each in its own session (see `CLAUDE.md`).
 
 ## Why not Actual Budget
 

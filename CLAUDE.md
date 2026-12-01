@@ -1,6 +1,14 @@
 # CLAUDE.md
 
-Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him. Status (2026-12-01): **interviewed, no code yet.** The interview is in `docs/product.md`, and so is the first slice (live caps). Next: design directions and the stack, each in its own session.
+Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him. Status (2026-12-01): **interviewed, no code yet.** The interview is in `docs/product.md`, and so is the first slice (live caps). Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
+
+## Next sessions
+
+1. **The stack, then the slice's plumbing.**
+   - Choose the stack. His other apps (the scheduler, the media manager) are the reference: see `~/Code/nas-docs` and the scheduler's repo.
+   - Settle the points under "Proposed, for the stack session" in `docs/product.md`: one foundation, Claude through MCP, and sharing `BipBeepBot` with the scheduler.
+   - Build what needs no design: parsers for the UOB downloads and both SMS formats, written from the scrambled copies and checked locally against the statements' own totals. Then the import, matching and dedup rules from `docs/product.md`, and SMS forwarding from his Android phone.
+2. **Design directions,** once the parsers can produce his real transactions. Those may be shown to Claude: "transactions, not documents". The surfaces are the slice's screen (spending by month and category, and setting the three caps) and the bot's replies. Read `docs/designing-for-eldon.md` first.
 
 ## Where it lives
 
