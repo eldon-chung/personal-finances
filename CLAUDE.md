@@ -31,6 +31,7 @@ Eldon wants to be interviewed about his use cases before anything is built, as t
 ## Rules
 
 - **His financial data never goes in git.** Real statements, payslips, receipts and exports stay on his servers: samples in `~/finance-samples` (outside the repo), app data under `data/` or the server's `/drive`. Test fixtures are synthetic, or redacted with his OK. `.gitignore` guards `data/`, `samples/` and `.env*`, but don't rely on it.
+- **Claude never opens his original documents.** Run `python3 -I tools/scramble.py ~/finance-samples/scrambled <files>` and read only the scrambled copies. Questions about the real data are answered by code run locally that prints counts or pass/fail, never the text (Eldon, 2026-12-01).
 - **Sending his documents or data to an outside service is his decision,** the Claude API included. Until he decides (an open question), parsing work stays local.
 - **Don't repeat account numbers, balances or personal details** into commits, docs or chat beyond what the task needs.
 - **Secrets** (API keys, tokens) go in a gitignored `.env`. Never print them.

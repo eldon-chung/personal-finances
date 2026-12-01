@@ -56,7 +56,8 @@ All four, knowing it's a lot. His ideas are scattered, so this list is a startin
 
 **Money out:**
 - Mostly on the UOB card, sometimes PayLah.
-- moomoo takes a recurring investment every other Monday. He thinks it's charged to the card: to confirm on a statement. Either way it's investing, not spending, and must count that way.
+- moomoo takes a recurring investment every other Monday. It comes off the UOB account by direct debit (FAST), not the card: checked on his samples (2026-12-01). It's investing, not spending, and must count that way.
+- Some PayNow payments go out of the UOB account directly, not through the card.
 
 ## Spending
 
@@ -79,7 +80,7 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **Three caps: food, groceries, and discretionary** (his name) for everything else that isn't fixed: gear, books, clothes, going out. The wishlist catches the big discretionary buys. The cap catches the many small ones.
 - **Caps start from what he actually spent** over the last few months, shown to him first. He sets them from there ("likely i'll be sad seeing the numbers").
 - **Transport is tracked, with no cap.**
-- **Food counts only his share.** He sometimes pays for a group meal on the card and friends PayLah him back. When a friend's PayLah arrives, the bot asks which charge it pays back ("paying back the $86 dinner on Sat?").
+- **Food counts only his share.** He sometimes pays for a group meal on the card and friends pay him back, by PayLah or by PayNow into UOB. When a friend's payment arrives, the bot asks which charge it pays back ("paying back the $86 dinner on Sat?").
 - **The bot speaks only when it needs him:** when it can't tell a charge's category, and when a payback arrives. Not for every charge.
 - **He logs on the bot what the SMS don't cover,** such as PayLah. After he logs a payment, it tells him what's left in that category. He can also ask it at any time how much is left. He pulls these numbers when he wants them. The bot doesn't push them.
 
@@ -142,6 +143,15 @@ Far out, but he really wants it (2026-12-01). He files insurance claims regularl
 
 A payout pays back a medical charge the way a friend's PayLah pays back a meal, so it fits the same payback model. Receipts are documents, so they're read on his servers (see Claude's part).
 
+## What the samples show (2026-12-01)
+
+Read from scrambled copies only (see "How the parsers get built").
+- **Both PDFs are UOB's "Account Statement Details" downloads,** not the monthly e-statements: any date range, and the same layout for the card and the bank account. The card download covers many months (hundreds of charges), all in SGD.
+- **The card download includes pending charges** (no posting date yet) at the top. Posted charges carry a reference number, so overlapping downloads can be matched without double counting.
+- **Card payments show on both sides,** as several "Bill Payment" lines on the bank account and as negative lines on the card. Both are transfers. Refunds are negative lines too.
+- **The SMS gives the merchant as the card statement does,** less its location suffix. An SMS and its statement line match on amount, date and merchant.
+- **His payslip sometimes has a health-benefit reimbursement line** for claims he files. It's dropped from the scrambled copies before anything else, at his request. It pays back medical spending, so it belongs with insurance claims (below).
+
 ## The first slice
 
 **Decided (2026-12-01): live caps.**
@@ -195,8 +205,8 @@ Claude's suggestions from 2026-12-01. The interview confirmed the first two in e
 - Rough timing for the home, and the retirement age he has in mind. Built last, so this can wait.
 
 **Getting data in**
-- Documents so far: the UOB card statement, UOB and DBS bank statements, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
-- Does the moomoo investment come off the card or a bank account?
+- Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
+- Does UOB send an SMS for PayNow payments out of the account, as it does for card charges? If not, those come from the bank download, or he logs them on the bot.
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
