@@ -4,19 +4,23 @@ Personal finances: a platform Eldon is building with Claude to track his spendin
 
 **Status (2026-12-01):**
 - **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the ODROID: parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
-- **The screen, "The Ledger", was picked and built in the design session** (`docs/design.md`), along with the bot's slip replies. They're committed but not deployed until he says so; the running app still has the bare upload page.
+- **The screen, "The Ledger", was picked and built in the design session** (`docs/design.md`), along with the bot's slip replies. Design rounds continue; it's committed but not deployed until he says so, so the running app still has the bare upload page.
 
 What it's for, what's decided and the open questions are in `docs/product.md`. Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
 
 ## Next sessions
 
-1. **Deploy the screen** once Eldon has looked at it (`docs/design.md`):
-   - Deploying migrates the live database (Claude's guesses, mixed payees, kept statements).
-   - The live queue has no guesses yet. Claude's guesses for those 209 charges were made on the design copy (`data/design/`), so copy them over by charge id rather than asking the API again.
-   - His two imports have no kept PDF. Uploading the same downloads again on Statements links their charges, and adds nothing twice.
-   - Then check the bars of the bot's slips on his phone (an open question in `docs/product.md`).
-2. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
-3. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
+1. **More design rounds on The Ledger** (`docs/design.md`). Eldon expects to iterate on it a lot before it's deployed (2026-12-01).
+   - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.102.71.74 npm run dev:web`. He looks at `http://eldon-odroidh4:5181/` on his desktop and phone.
+   - Writes there land in `data/design`, a copy of the live data with Claude's guesses for the 209 waiting charges.
+   - Round 3 added the tabs (Front page, Register, Statements, + Add), the key for the "+ unsorted" figures, payments added on the page, uploads, and charges linked to their statement's page. He hasn't reacted to round 3 yet.
+2. **Deploy, only when he says.**
+   - Deploying migrates the live database (Claude's guesses, mixed payees, kept statements), replaces the bare page, and switches the bot to the slips.
+   - Copy Claude's guesses from `data/design` to the live database by charge id, rather than asking the API again.
+   - His two imports have no kept PDF; uploading the same downloads again on Statements links their charges and adds nothing twice.
+   - Then check the slips' bars on his phone (an open question in `docs/product.md`).
+3. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
+4. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
 
 ## Running it
 
