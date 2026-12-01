@@ -149,6 +149,7 @@ Read from scrambled copies only (see "How the parsers get built").
 - **Both PDFs are UOB's "Account Statement Details" downloads,** not the monthly e-statements: any date range, and the same layout for the card and the bank account. The card download covers many months (hundreds of charges), all in SGD.
 - **The card download includes pending charges** (no posting date yet) at the top. Posted charges carry a reference number, so overlapping downloads can be matched without double counting.
 - **Card payments show on both sides,** as several "Bill Payment" lines on the bank account and as negative lines on the card. Both are transfers. Refunds are negative lines too.
+- **UOB texts him for PayNow payments too,** above some threshold he doesn't know. The SMS therefore miss small payments. He'll review what they miss himself (2026-12-01). When he imports a UOB download, anything that matches no SMS and no bot entry is listed for him to review.
 - **The SMS gives the merchant as the card statement does,** less its location suffix. An SMS and its statement line match on amount, date and merchant.
 - **His payslip sometimes has a health-benefit reimbursement line** for claims he files. It's dropped from the scrambled copies before anything else, at his request. It pays back medical spending, so it belongs with insurance claims (below).
 
@@ -162,7 +163,7 @@ Read from scrambled copies only (see "How the parsers get built").
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
-**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand.
+**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (a card one is in. A PayNow one is still to come).
 
 **How the parsers get built: from scrambled copies** (decided 2026-12-01). Claude has to see a statement's layout to write its parser, but his statements stay off Anthropic's API.
 - A script on the ODROID turns each sample into text. Every digit becomes 9 and every letter a or A, except a short list of label words (Date, Description, Amount, Balance, CR).
@@ -206,7 +207,7 @@ Claude's suggestions from 2026-12-01. The interview confirmed the first two in e
 
 **Getting data in**
 - Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
-- Does UOB send an SMS for PayNow payments out of the account, as it does for card charges? If not, those come from the bank download, or he logs them on the bot.
+- UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
