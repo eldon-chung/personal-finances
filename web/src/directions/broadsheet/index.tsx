@@ -121,36 +121,6 @@ const status = (s: Spent, plus: number) =>
 const uobText = (name: string, cents: number, date: string) =>
   `A transaction of SGD ${(cents / 100).toFixed(2)} was made with your UOB Card ending 4444 on ${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)} at ${name.toUpperCase()}. If unauthorised, call 24/7 Fraud Hotline now`;
 
-export function replies(s: BotScene): Exchange[] {
-  const name = (k: string | null) => s.categories.find((c) => c.key === k)?.name ?? "";
-  const others = s.categories.filter((c) => c.key !== s.unsure.guess).map((c) => c.name);
-  const rows: string[][] = [];
-  for (let i = 0; i < others.length; i += 3) rows.push(others.slice(i, i + 3));
-  return [
-    {
-      me: s.shared.sms,
-      bot: [{ html: `<b>${esc(s.shared.name)}</b> ${amt(s.shared.amount)} · ${name(s.shared.category)}\n${status(s.shared.after, s.shared.amount)}`, buttons: [["Change"]] }],
-    },
-    {
-      me: s.unsure.sms,
-      bot: [
-        {
-          html: `<b>${esc(s.unsure.name)}</b> ${amt(s.unsure.amount)} · unlisted${s.unsure.guess ? `\n<code>CLAUDE  ${code(s.unsure.guess)}?</code>` : ""}`,
-          buttons: [...(s.unsure.guess ? [[name(s.unsure.guess)]] : []), ...rows],
-        },
-      ],
-    },
-    {
-      me: s.logged.typed,
-      bot: [{ html: `PayLah · <b>${esc(s.logged.name)}</b> ${amt(s.logged.amount)} · ${name(s.logged.category)}\n${status(s.logged.after, s.logged.amount)}`, buttons: [["Change", "Undo"]] }],
-    },
-    {
-      me: "/left",
-      bot: [{ html: pre([["", "SPENT", "LEFT"], ...s.caps.map((c) => [code(c.category), amt(c.spent), (c.left! < 0 ? "−" : "") + amt(Math.abs(c.left!))])]) }],
-    },
-    {
-      me: uobText(s.over.name, s.over.amount, s.over.date),
-      bot: [{ html: `<b>${esc(s.over.name)}</b> ${amt(s.over.amount)} · ${name(s.over.category)}\n${status(s.over.after, s.over.amount)}`, buttons: [["Change"]] }],
-    },
-  ];
-}
+// The bot's replies are shared now (Eldon picked the printed slips, with bars).
+import { replies } from "../../bot/replies.ts";
+export { replies };

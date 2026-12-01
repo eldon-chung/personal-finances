@@ -118,43 +118,6 @@ function standing(s: Spent): string {
 const sms = (name: string, cents: number, date: string) =>
   `A transaction of SGD ${(cents / 100).toFixed(2)} was made with your UOB Card ending 4444 on ${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(2, 4)} at ${name.toUpperCase()}. If unauthorised, call 24/7 Fraud Hotline now`;
 
-export function replies(s: BotScene): Exchange[] {
-  const keys = s.categories.map((c) => c.key);
-  const guess = s.unsure.guess;
-  const order = guess ? [guess, ...keys.filter((k) => k !== guess)] : keys;
-  const buttons: string[][] = [];
-  for (let i = 0; i < order.length; i += 3) buttons.push(order.slice(i, i + 3).map((k) => (k === guess ? `✎ ${nameOf(s, k)}` : nameOf(s, k))));
-
-  const pad = (t: string, n: number) => (t.length > n ? t.slice(0, n) : t + " ".repeat(n - t.length));
-  const lpad = (t: string, n: number) => " ".repeat(Math.max(0, n - t.length)) + t;
-  const fig = (c: number) => (Math.abs(c) / 100).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const w = Math.max(...s.caps.map((c) => c.name.length));
-  const table = [
-    `${pad("", w)}  ${lpad("Left", 9)}  ${lpad("Budget", 6)}`,
-    ...s.caps.map((c) => `${pad(c.name, w)}  ${lpad(c.left! < 0 ? `(${fig(-c.left!)})` : fig(c.left!), 9)}  ${lpad(Math.round(c.cap! / 100).toLocaleString("en-SG"), 6)}`),
-  ].join("\n");
-  const overs = s.caps.filter((c) => c.left! < 0);
-
-  return [
-    {
-      me: s.shared.sms,
-      bot: [{ html: `Posted to <b>${esc(nameOf(s, s.shared.category))}</b> · ${esc(s.shared.name)}, ${amt(s.shared.amount)}\n${standing(s.shared.after)}`, buttons: [["Change"]] }],
-    },
-    {
-      me: s.unsure.sms,
-      bot: [{ html: `${esc(s.unsure.name)}, ${amt(s.unsure.amount)} · ${dayDate(s.unsure.date)}\nWhich column?`, buttons }],
-    },
-    {
-      me: s.logged.typed,
-      bot: [{ html: `Entered, PayLah · ${esc(s.logged.name)}, ${amt(s.logged.amount)} to <b>${esc(nameOf(s, s.logged.category))}</b>\n${standing(s.logged.after)}`, buttons: [["Change", "Undo"]] }],
-    },
-    {
-      me: "/left",
-      bot: [{ html: `<b>${monthName(s.today)}</b>\n<pre>${esc(table)}</pre>${overs.length ? `\n${overs.map((o) => `<b>${esc(o.name)}</b> is over.`).join(" ")}` : ""}` }],
-    },
-    {
-      me: sms(s.over.name, s.over.amount, s.over.date),
-      bot: [{ html: `Posted to <b>${esc(nameOf(s, s.over.category))}</b> · ${esc(s.over.name)}, ${amt(s.over.amount)}\n${standing(s.over.after)}`, buttons: [["Change"]] }],
-    },
-  ];
-}
+// The bot's replies are shared now (Eldon picked the printed slips, with bars).
+import { replies } from "../../bot/replies.ts";
+export { replies };
