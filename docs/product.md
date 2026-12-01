@@ -84,6 +84,8 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **The bot speaks only when it needs him:** when it can't tell a charge's category, and when a payback arrives. Not for every charge.
 - **He logs on the bot what the SMS don't cover,** such as PayLah. After he logs a payment, it tells him what's left in that category. He can also ask it at any time how much is left. He pulls these numbers when he wants them. The bot doesn't push them.
 
+**Income tax sits outside the caps** (2026-12-01). Money is set aside toward it each month, like a planned purchase, so the bill doesn't land on one month's savings.
+
 **Fixed costs:** rent by GIRO. The phone plan, subscriptions and the Great Eastern premium are on the card. Transport varies, so it isn't fixed.
 
 **Savings** is what's left in UOB plus what goes to moomoo. In his head moomoo counts as savings. There's no separate savings account, so the platform has to work savings out: what came in, minus what was spent.
@@ -208,7 +210,6 @@ Claude's suggestions from 2026-12-01. The interview confirmed the first two in e
 
 **Getting data in**
 - Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
-- How tax counts: outside the caps, with money set aside each month toward it?
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 
 **Insurance claims**
