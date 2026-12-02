@@ -34,14 +34,14 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 
 - **Front page:**
   - The strip of what's left under each cap.
-  - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under. "Confirm all" at the foot keeps the rest as filed.
+  - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under, each head with its own "All N as Food". "Confirm all" at the foot keeps the rest as filed.
   - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month in figures: to date, usual by now, heading for, a day, left. The figures open the category's page at its month chart.
   - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page.
 - **A category's page** (`#markets/food`; `#markets/food/month` opens it at the chart), like a paper's page for one stock. From his idea: "clicking on it navigates to a page that is a lot more detailed".
   - A quote strip: to date, limit, average, change, high and low.
   - The tearsheet: the months as columns against the limit and average, red over the limit, with the largest charges beside them.
   - The month day by day: this month's running total against the last three and the limit, with a table of each one's figure by any day (hover, or tap and drag). Three versions in round 6, below.
-  - Every day: a row for each month, a cell for each day; tap a day for its charges. Three versions in round 6.
+  - Every day: a row for each month, a cell for each day. Hover a day to preview it; tap it for only that day's charges under the table, as the Register's rows (to check or move one), with ‹ › or the arrow keys to step through days, and Close, Esc or a second tap to go back (his ask, 2026-12-03). Steps, his pick of round 6's three.
   - Its payees by month, with change and share: "shows where my spending went".
 - **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov").
 - **Statements:** upload UOB's downloads (button or drop), each with a result line, then every statement imported.
@@ -57,7 +57,7 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 - 1–7 moves it to a category;
 - m marks a payee mixed;
 - a confirms each line of a mixed payee where it's filed;
-- Enter on a section's head confirms the section;
+- Enter on a section's head, or its "All N as Food" button, confirms the section (every section has one: his ask, 2026-12-03);
 - Shift+Enter, or "Confirm all" at the foot, confirms everything left as filed;
 - u undoes, back to where Claude filed it (all of a "Confirm all" at once).
 
@@ -92,6 +92,8 @@ The unpicked versions are gone. The proof strip now switches the category page's
 | --- | --- | --- | --- |
 | The month, day by day | **Lines:** each of the last three months drawn its own way (the latest solid, then dashed, then dotted), labelled at its end; the limit as a rule | **Range:** the last three as one shaded range, lowest to highest by each day, and their average dashed | **Side by side:** a small chart for each of the last three, this month drawn over each, on one scale; under each, that month by today against this one |
 | Every day | **Steps:** four clear shades, at round figures from a day's share of the limit (under half of it, under it, under twice it, more), with whole dollars in the cells | **Dots:** a dot per day, its area the money; past twice the top step, full and ringed | **Columns:** a column per day, its height the money; past the top step, full with a red notch |
+
+**His pick (2026-12-03):** Steps, for every day. The chart's, still to come.
 
 All of the chart's versions are full width with a scale, and A and B have a table beside them: each line's figure by the day under the cursor (today at first) and for the whole month. Hovering a row picks its line out. On the phone the table sits under the chart, and the lines' ends say only the month.
 

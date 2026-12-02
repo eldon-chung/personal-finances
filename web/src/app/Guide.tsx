@@ -94,6 +94,8 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
   // Unconfirmed: a payee filed in one place, and one whose guesses split, shown as mixed
   const one = l.queue.find((p) => !p.mixed && p.guesses.length === 1 && p.n > 1) ?? l.queue.find((p) => !p.mixed);
   const split = l.queue.find((p) => p !== one && (p.mixed || p.guesses.length > 1));
+  const oneSec = one ? l.queue.filter((p) => !p.mixed && filedOf(p) === filedOf(one)) : [];
+  const oneSecN = oneSec.reduce((a, p) => a + p.n, 0);
 
   // The Register: recent charges of each kind
   const recent = [...shownMonths(l)].reverse().flatMap((m) => l.monthTxns(m.month));
@@ -235,7 +237,11 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                     <Mk n={4} />
                   </span>
                   <span className="num bs-sec-figs">
-                    {one.n} lines · {fig(one.total, true)}
+                    {oneSec.length} payees · {oneSecN} lines · {fig(oneSec.reduce((a, p) => a + p.total, 0), true)}
+                  </span>
+                  <span className="bs-sec-all">
+                    All {oneSec.length} as {nameOf(filedOf(one))}
+                    <Mk n={12} />
                   </span>
                 </div>
               </div>
@@ -333,7 +339,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 1, text: "The payee, as you'd say it. Hover for UOB's own words." },
             { n: 2, text: "Its charges to confirm, and their total." },
             { n: 3, text: "The months they're from.", wide: true },
-            { n: 4, text: "Where Claude filed them: a section for each category. They count there already. ↵ on a section's head confirms all of it." },
+            { n: 4, text: "Where Claude filed them: a section for each category. They count there already." },
             { n: 5, text: "Tap it, or ↵, to confirm them there. Or pick another to move them." },
             { n: 6, text: "Mixed: a payee that's more than one thing, like Grab's rides and food." },
             { n: 7, text: "Filed in two places: Claude thinks it's mixed, and ↵ marks it so." },
@@ -341,6 +347,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 9, text: "Confirms each line where it's filed." },
             { n: 10, text: "Back to one answer for the payee." },
             { n: 11, text: "Once you've looked through and moved what's wrong: everything left, as filed. A payee filed in two places is marked mixed, each line kept. u takes it all back." },
+            { n: 12, text: "Confirms the whole section where it's filed, the payees under “more” too. On a selected head, ↵ does the same." },
             { text: "Confirming a payee files its later charges too." },
             { text: "On the phone, tap a row: its answers open under it, where it's filed first." },
           ]}
@@ -448,7 +455,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                 : daysLook === "b"
                   ? { term: "Every day:", text: "a row for each month, a dot for each day, bigger for more. Past the top size, drawn full and ringed." }
                   : { term: "Every day:", text: "a row for each month, a column for each day, taller for more. Past the top, drawn full with a red notch." },
-              { text: "Tap a day for its charges, under the table; a month's name, for its Register. Underlined or darker: Saturdays and Sundays." },
+              { text: "Hover a day to see what it was. Tap it for only that day's charges, under the table, to check or move one; ‹ › or the arrow keys step through the days. Tap it again, Close, or Esc to go back. A month's name opens its Register. Underlined or darker: Saturdays and Sundays." },
               { term: "Payees:", text: "where the money went, the last full month first, with its change on the month before and its share." },
             ]}
           />

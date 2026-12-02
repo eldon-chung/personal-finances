@@ -2,7 +2,7 @@
 // figures (his pick, 2026-12-03, of three). The figures open the category's page at its month
 // chart, which needs the room.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ledger } from "../data.ts";
 import { monthName } from "../format.ts";
 import { capped, code, dayOf, fig } from "./util.ts";
@@ -41,17 +41,20 @@ function Field({ value, placeholder, onSet }: { value: number | null; placeholde
   );
 }
 
-/** The width of an element, kept up to date. */
-export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const ref = useRef<T>(null);
+/**
+ * The width of an element, kept up to date. A callback ref, so an element that's swapped for
+ * another (a version switched away and back) is measured afresh rather than left at 0.
+ */
+export function useWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
   const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: T | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
     if (!el) return;
     setW(el.clientWidth);
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
+    ro.current = new ResizeObserver(() => el.isConnected && setW(el.clientWidth));
+    ro.current.observe(el);
   }, []);
   return [ref, w];
 }

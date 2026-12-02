@@ -300,6 +300,7 @@ export function Listing({ l }: { l: Ledger }) {
       const on = cur?.id === r.id;
       const n = r.ps.reduce((a, p) => a + p.n, 0);
       const total = r.ps.reduce((a, p) => a + p.total, 0);
+      const can = planFor(r.ps).n;
       body.push(
         <div key={r.id} className={"bs-sec" + (on ? " on" : "")} data-item={r.id}>
           <div className="bs-sec-head" onClick={() => pick(r.id)}>
@@ -310,8 +311,20 @@ export function Listing({ l }: { l: Ledger }) {
             <span className="num bs-sec-figs">
               {r.ps.length} {r.ps.length === 1 ? "payee" : "payees"} · {n} {n === 1 ? "line" : "lines"} · {fig(total, true)}
             </span>
+            {can ? (
+              <button
+                className="bs-sec-all"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  confirmSection(r);
+                }}
+              >
+                {on ? <kbd>↵</kbd> : null}
+                {r.cat === MIXED ? `All ${can} lines as filed` : `All ${r.ps.length} as ${nameOf(r.cat)}`}
+                <M at="secall" />
+              </button>
+            ) : null}
           </div>
-          {on && !wide ? choicesFor(r) : null}
         </div>,
       );
       continue;
@@ -401,7 +414,7 @@ export function Listing({ l }: { l: Ledger }) {
                   <>
                     <b>{nameOf(cur.cat)}, all</b>
                     <span className="num">
-                      {cur.ps.length} payees · {fig(cur.ps.reduce((a, p) => a + p.total, 0), true)}
+                      {cur.ps.length} {cur.ps.length === 1 ? "payee" : "payees"} · {fig(cur.ps.reduce((a, p) => a + p.total, 0), true)}
                     </span>
                   </>
                 ) : (

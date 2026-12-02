@@ -1,12 +1,14 @@
 // The Ledger · a category's every day: a row for each month, a cell for each day, so a heavy week or
-// a habit shows at a glance. Tapping a day (or hovering) lists its charges under the table.
+// a habit shows at a glance. Hovering a day previews it under the table; tapping it opens only
+// that day's charges there, as the Register's rows, to check or move (Eldon, 2026-12-03). Tap it
+// again, Close, or Esc to go back; ‹ › or the arrow keys step to the day before or after.
 //
 // Eldon liked round 5's version ("great potential", 2026-12-03) but couldn't tell its shades of
 // brown apart. Round 6 keeps the look and tries three ways to read it (the proof strip picks): A,
 // four clear steps of shade, tied to round figures from the daily share of the limit, with the
 // figures in the cells; B, a dot sized by the money; C, a small column, its height the money.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Ledger } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { today as todayOf } from "../clock.ts";
@@ -16,6 +18,7 @@ import { useLook } from "./proof.tsx";
 import { useWidth } from "./Limits.tsx";
 import { M } from "./marks.tsx";
 import type { Go } from "./Markets.tsx";
+import { Row } from "./Register.tsx";
 
 const weekday = (date: string) => (new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7;
 
@@ -34,10 +37,15 @@ const short = (c: number) => (c >= 100000 ? `${(c / 100000).toFixed(1).replace(/
 export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: number; go: Go }) {
   const look = useLook("days");
   const [ref, w] = useWidth<HTMLDivElement>();
-  const [sel, setSel] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [openRow, setOpenRow] = useState<number | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const months = shownMonths(l);
   const rows = months.map((m) => ({ m: m.month, d: daily(l, m.month, cat) }));
   const today = todayOf();
+  /** The days with spending, in order, for stepping */
+  const spentDays = rows.flatMap((r) => r.d.flatMap((v, i) => (v > 0 ? [`${r.m}-${String(i + 1).padStart(2, "0")}`] : [])));
   // Steps: half a day's share, a day's share, twice it, as round figures
   const steps = [round(base / 2), round(base), round(base * 2)].filter((v, i, a) => i === 0 || v > a[i - 1]!);
   const step = (v: number) => (v <= 0 ? 0 : 1 + steps.filter((s) => v >= s).length);
@@ -47,8 +55,37 @@ export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: numbe
   const figs = look === "a" && w > 860;
   const narrow = w > 0 && w < 520;
 
-  const selTxns = sel ? l.monthTxns(sel.slice(0, 7)).filter((t) => t.date === sel && t.category === cat && spentBy(t) > 0) : [];
-  const pick = (date: string) => setSel((s) => (s === date ? null : date));
+  const txnsOn = (date: string) => l.monthTxns(date.slice(0, 7)).filter((t) => t.date === date && t.category === cat);
+  const pin = (date: string | null) => {
+    setPinned((d) => (d === date ? null : date));
+    setOpenRow(null);
+  };
+  const step1 = (by: 1 | -1) => {
+    if (!pinned) return;
+    const i = spentDays.indexOf(pinned);
+    const next = i < 0 ? spentDays.find((d) => (by > 0 ? d > pinned : d < pinned)) : spentDays[i + by];
+    if (next) pin(next);
+  };
+  // Esc closes the day (once a row's categories are closed); ← → step through the days
+  useEffect(() => {
+    if (!pinned) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" && openRow == null) pin(null);
+      else if (e.key === "ArrowLeft") step1(-1);
+      else if (e.key === "ArrowRight") step1(1);
+      else return;
+      e.preventDefault();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  // A day opened on the phone: its list in view
+  useEffect(() => {
+    if (pinned) panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [pinned]);
+  const shown = pinned ?? hover;
 
   const cell = (r: { m: string; d: number[] }, i: number) => {
     const v = r.d[i];
@@ -58,7 +95,7 @@ export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: numbe
       "bs-dcell" +
       (weekday(date) >= 5 ? " we" : "") +
       (date > today ? " future" : "") +
-      (sel === date ? " sel" : "") +
+      (shown === date ? " sel" : "") +
       (look === "a" && date <= today ? ` b${step(v)}` : "") +
       (look !== "a" && v > full ? " cut" : "");
     const k = Math.min(v, full) / full;
@@ -67,8 +104,8 @@ export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: numbe
         key={i}
         className={cls}
         title={`${dayDate(date)}: ${fig(v, true)}`}
-        onClick={() => pick(date)}
-        onPointerEnter={(e) => e.pointerType === "mouse" && v > 0 && setSel(date)}
+        onClick={() => v > 0 && pin(date)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHover(v > 0 ? date : null)}
       >
         {look === "a" && figs && v > 0 ? <span className="num">{short(v)}</span> : null}
         {look === "b" && v > 0 ? <span className="bs-dot" style={{ height: `${Math.max(16, Math.sqrt(k) * 100)}%` }} /> : null}
@@ -80,7 +117,7 @@ export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: numbe
   return (
     <section className={"bs-cat-part bs-every look-" + look}>
       <h3 className="bs-sub-head">Every day</h3>
-      <div className="bs-days" ref={ref} onPointerLeave={(e) => e.pointerType === "mouse" && setSel(null)}>
+      <div className="bs-days" ref={ref} onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}>
         <div className="bs-days-row bs-days-head num" aria-hidden>
           <span />
           {Array.from({ length: 31 }, (_, i) => (
@@ -99,14 +136,43 @@ export function Days({ l, cat, base, go }: { l: Ledger; cat: string; base: numbe
         ))}
         <M at="days" />
       </div>
-      <p className="bs-days-read num" aria-live="polite">
-        {sel ? (
-          <>
-            <b>{dayDate(sel)}</b> {fig(selTxns.reduce((a, t) => a + spentBy(t), 0), true)}
-            {selTxns.length ? <span className="bs-days-what"> · {selTxns.map((t) => `${t.name} ${fig(spentBy(t), true)}`).join(" · ")}</span> : null}
-          </>
-        ) : null}
-      </p>
+      {pinned ? (
+        <div className="bs-day-panel" ref={panel}>
+          <div className="bs-day-head">
+            <b>{dayDate(pinned)}</b>
+            <span className="num">{fig(txnsOn(pinned).reduce((a, t) => a + spentBy(t), 0), true)}</span>
+            <span className="bs-day-nav">
+              <button onClick={() => step1(-1)} disabled={!spentDays.some((d) => d < pinned)} aria-label="The day before">
+                ‹
+              </button>
+              <button onClick={() => step1(1)} disabled={!spentDays.some((d) => d > pinned)} aria-label="The day after">
+                ›
+              </button>
+            </span>
+            <button className="bs-day-close" onClick={() => pin(null)}>
+              <kbd>Esc</kbd> Close
+            </button>
+          </div>
+          {txnsOn(pinned).length ? (
+            <section className="bs-rday">
+              {txnsOn(pinned).map((t) => (
+                <Row key={t.id} l={l} t={t} open={openRow === t.id} setOpen={setOpenRow} />
+              ))}
+            </section>
+          ) : (
+            <p className="bs-empty">Nothing left here that day.</p>
+          )}
+        </div>
+      ) : (
+        <p className="bs-days-read num" aria-live="polite">
+          {hover ? (
+            <>
+              <b>{dayDate(hover)}</b> {fig(txnsOn(hover).reduce((a, t) => a + spentBy(t), 0), true)}
+              <span className="bs-days-what"> · {txnsOn(hover).map((t) => `${t.name} ${fig(spentBy(t), true)}`).join(" · ")}</span>
+            </>
+          ) : null}
+        </p>
+      )}
       <p className="bs-days-key num" aria-hidden>
         {look === "a" ? (
           <span className="bs-days-scale">

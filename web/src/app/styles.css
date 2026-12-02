@@ -565,9 +565,13 @@
 /* ---------- unconfirmed, by section; confirm all at the foot ---------- */
 
 .ledger .bs-sec { position: relative; margin-top: 12px; }
-.ledger .bs-sec-head { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 8px 4px 10px; border-bottom: 1px solid var(--ink); cursor: pointer; }
+.ledger .bs-sec-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 8px 4px 10px; border-bottom: 1px solid var(--ink); cursor: pointer; }
 .ledger .bs-sec-name { font: 650 16.5px var(--serif); }
-.ledger .bs-sec-figs { font: 500 12.5px var(--table); color: var(--mute); white-space: nowrap; }
+.ledger .bs-sec-figs { margin-left: auto; font: 500 12.5px var(--table); color: var(--mute); white-space: nowrap; }
+.ledger .bs-sec-all { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 2px; border: 1px solid var(--ink); font: 650 12.5px var(--table); white-space: nowrap; }
+.ledger .bs-sec-all kbd { font: 600 11px var(--table); opacity: 0.75; }
+.ledger .bs-sec.on .bs-sec-all { background: var(--ink); color: var(--paper); }
+@media (hover: hover) { .ledger .bs-sec-all:hover { background: var(--ink); color: var(--paper); } }
 .ledger .bs-sec.on .bs-sec-head { background: var(--sel); box-shadow: inset 3px 0 0 var(--ink); }
 .ledger .bs-sec-more { display: block; width: 100%; padding: 4px 10px 6px; font: italic 500 13px var(--table) !important; color: var(--mute) !important; text-decoration: underline; text-underline-offset: 3px; }
 .ledger .bs-sec-bar { grid-template-columns: minmax(0, 1fr) !important; }
@@ -637,6 +641,16 @@
 .ledger .bs-days-read { min-height: 1.5em; margin: 8px 0 0; font: 500 13.5px/1.5 var(--table); }
 .ledger .bs-days-read b { font-weight: 650; margin-right: 6px; }
 .ledger .bs-days-what { color: var(--mute); }
+.ledger .bs-day-panel { margin-top: 10px; scroll-margin-bottom: 70px; }
+.ledger .bs-day-head { display: flex; align-items: center; gap: 14px; padding: 6px 0 6px; border-top: 2px solid var(--ink); }
+.ledger .bs-day-head b { font: 650 17px var(--serif); }
+.ledger .bs-day-head .num { font: 650 15px var(--table); }
+.ledger .bs-day-nav { display: inline-flex; margin-left: auto; }
+.ledger .bs-day-nav button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 32px; margin-left: -1px; border: 1px solid var(--rule); font: 600 18px/1 var(--table); }
+.ledger .bs-day-nav button:disabled { color: var(--faint); cursor: default; }
+.ledger .bs-day-close { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; background: var(--ink); color: var(--paper); font: 650 13.5px var(--table); }
+.ledger .bs-day-close kbd { font: 600 11px var(--table); opacity: 0.7; }
+.ledger .bs-day-panel .bs-rday { margin: 0; border-top: 1px solid var(--ink); }
 .ledger .bs-days-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 6px 0 0; font: 500 12px var(--table); color: var(--mute); }
 .ledger .bs-days-scale { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .ledger .bs-days-step { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -716,7 +730,8 @@
   .ledger .bs-narrow { display: inline; }
   .ledger .bs-choice.guess::before { content: "Filed:"; font-weight: 500; opacity: 0.8; margin-right: 2px; }
   .ledger .bs-sec-bar .bs-choice.guess::before { content: none; }
-  .ledger .bs-sec-head { flex-wrap: wrap; row-gap: 0; }
+  .ledger .bs-sec-head { flex-wrap: wrap; row-gap: 4px; padding-bottom: 6px; }
+  .ledger .bs-sec-all { min-height: 36px; margin-left: auto; padding: 4px 12px; }
   .ledger .bs-sec-name { white-space: nowrap; }
   .ledger .bs-all-btn { width: 100%; justify-content: center; }
   .ledger .bs-all-btn kbd { display: none; }
@@ -738,6 +753,9 @@
   .ledger .bs-days-head span { font-size: 9px; }
   .ledger .bs-days-key .bs-dcell { width: 14px; height: 14px; }
   .ledger .bs-dcol { width: 80%; }
+  .ledger .bs-day-nav button { width: 44px; height: 44px; }
+  .ledger .bs-day-close { height: 44px; }
+  .ledger .bs-day-close kbd { display: none; }
   .ledger .bs-mc-body { grid-template-columns: minmax(0, 1fr); }
   .ledger .bs-mc-read { margin-top: 8px; }
   .ledger .bs-mc-read tbody th { font-size: 14.5px; }
