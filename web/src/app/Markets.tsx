@@ -3,7 +3,7 @@
 
 import type { Ledger, Month } from "../data.ts";
 import { monthName } from "../format.ts";
-import { capped, change, chgClass, code, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
+import { capped, change, chgClass, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
 import { M } from "./marks.tsx";
 
 /** The full months as small columns, the last one inked, with the limit as a hairline. */
@@ -57,7 +57,7 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
       <tr key={c.key} className={quiet ? "quiet" : ""}>
         <th scope="row">
           <a href={`#markets/${c.key}`} className="bs-catlink">
-            <span className="bs-code">{code(c.key)}</span> {c.name}
+            {c.name}
           </a>
           <M at="name" when={marked} />
         </th>
@@ -129,7 +129,7 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
           {anyUnsorted ? (
             <tr className="bs-unsorted">
               <th scope="row">
-                <span className="bs-code">—</span> Unsorted
+                Unsorted
                 <M at="unsorted" />
               </th>
               {months.map((m, i) => (

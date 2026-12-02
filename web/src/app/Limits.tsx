@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ledger } from "../data.ts";
 import { monthName } from "../format.ts";
-import { capped, code, dayOf, fig } from "./util.ts";
+import { capped, dayOf, fig } from "./util.ts";
 import { pace, type Pace } from "./series.ts";
 import { M } from "./marks.tsx";
 
@@ -153,7 +153,7 @@ export function Limits({ l, today, only }: { l: Ledger; today: string; only?: st
         return (
           <div key={c.key} className="bs-lim">
             <a className="bs-lim-name" href={`#markets/${c.key}`}>
-              <span className="bs-code">{code(c.key)}</span> {c.name}
+              {c.name}
               <M at="name" />
             </a>
             {h.map((x, i) => (

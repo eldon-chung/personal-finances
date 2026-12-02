@@ -7,7 +7,6 @@ import type { ReactNode } from "react";
 import type { Ledger, Txn } from "../data.ts";
 import { unconfirmed } from "../data.ts";
 import { HOWTOS, HowTos } from "./HowTo.tsx";
-import { useLook } from "./proof.tsx";
 import { MonthChart } from "./MonthChart.tsx";
 import { askSlip, chargeSlip, leftView } from "../../../server/bot-text.ts";
 import { dayDate } from "../format.ts";
@@ -18,7 +17,7 @@ import { Markets } from "./Markets.tsx";
 import { Row } from "./Register.tsx";
 import { Result } from "./Statements.tsx";
 import { Marked, Mk } from "./marks.tsx";
-import { capped, code, dayOf, fig, readDay, readLine, shownMonths, tracked } from "./util.ts";
+import { capped, dayOf, fig, readDay, readLine, shownMonths, tracked } from "./util.ts";
 
 const PARTS: [string, string][] = [
   ["strip", "The strip"],
@@ -87,8 +86,6 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
   const waiting = l.queue.reduce((a, p) => a + p.n, 0);
   const lead = capped(cats)[0];
   const others = tracked(cats);
-  const chartLook = useLook("chart");
-  const daysLook = useLook("days");
   const anyUnsorted = l.months.some((m) => m.unsorted.n > 0);
 
   // Unconfirmed: a payee filed in one place, and one whose guesses split, shown as mixed
@@ -206,7 +203,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           items={[
             { n: 1, text: "The day of the month, of its days." },
             { n: 2, text: "Charges Claude filed without being sure, for you to confirm. Tap to go to them." },
-            { n: 3, text: `${capped(cats).map((c) => c.name).join(", ")}: the categories with a limit.` },
+            { n: 3, text: `${capped(cats).map((c) => c.name).join(", ")}: the categories with a limit. Tap one for its page.` },
             { n: 4, text: "Spent this month, everything filed there." },
             { n: 5, text: "Left under the limit, or over it in red." },
           ]}
@@ -230,18 +227,20 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
               </div>
             ) : null}
             {one ? (
-              <div className="bs-sec">
+              <div className="bs-sec on">
+                <div className="bs-choices bs-sec-bar">
+                  <span className="bs-choice guess">
+                    <kbd>s</kbd>All {oneSec.length} as {nameOf(filedOf(one))}
+                    <Mk n={12} />
+                  </span>
+                </div>
                 <div className="bs-sec-head">
                   <span className="bs-sec-name">
-                    <span className="bs-code">{code(filedOf(one) ?? "")}</span> {nameOf(filedOf(one))}
+                    {nameOf(filedOf(one))}
                     <Mk n={4} />
                   </span>
                   <span className="num bs-sec-figs">
                     {oneSec.length} payees · {oneSecN} lines · {fig(oneSec.reduce((a, p) => a + p.total, 0), true)}
-                  </span>
-                  <span className="bs-sec-all">
-                    All {oneSec.length} as {nameOf(filedOf(one))}
-                    <Mk n={12} />
                   </span>
                 </div>
               </div>
@@ -347,7 +346,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 9, text: "Confirms each line where it's filed." },
             { n: 10, text: "Back to one answer for the payee." },
             { n: 11, text: "Once you've looked through and moved what's wrong: everything left, as filed. A payee filed in two places is marked mixed, each line kept. u takes it all back." },
-            { n: 12, text: "Confirms the whole section where it's filed, the payees under “more” too. On a selected head, ↵ does the same." },
+            { n: 12, text: "Each section's bar confirms the whole section where it's filed, the payees under “more” too. Inked for the selected payee's section, where s does the same." },
             { text: "Confirming a payee files its later charges too." },
             { text: "On the phone, tap a row: its answers open under it, where it's filed first." },
           ]}
@@ -360,6 +359,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             <tr><th><K>1</K>–<K>{cats.length}</K></th><td>{cats.map((c) => c.name).join(", ")}</td></tr>
             <tr><th><K>m</K></th><td>Mixed, or one answer again</td></tr>
             <tr><th><K>a</K></th><td>A mixed payee's lines, each where it's filed</td></tr>
+            <tr><th><K>s</K></th><td>Its whole section, as filed</td></tr>
             <tr><th><K>⇧</K> <K>↵</K></th><td>All of them, as filed</td></tr>
             <tr><th><K>u</K></th><td>Undo the last</td></tr>
           </tbody>
@@ -442,19 +442,9 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             items={[
               { term: "From:", text: "a category's name in Limits or Markets, its columns in Markets, or the figures in Limits, which open it at this chart." },
               { term: "At the top:", text: "its months as columns, with the limit and the three-month average across them; over the limit in red, this month outlined. Tap a column for its Register. Beside it, the largest charges, this month and last." },
-              chartLook === "a"
-                ? { n: 1, text: "This month, the thick line, adding up day by day, against each of the last three months: the latest solid, then dashed, then dotted. The dark rule is the limit." }
-                : chartLook === "b"
-                  ? { n: 1, text: "This month, the thick line, adding up day by day. Shaded: the range the last three months spanned by each day, lowest to highest; dashed, their average. The dark rule is the limit." }
-                  : { n: 1, text: "This month, the thick line, drawn over each of the last three months in turn, on the same scale. Under each: what that month had spent by today, and this month against it." },
-              ...(chartLook !== "c"
-                ? [{ text: "Hover, or tap and drag, to read every line by any day in the table beside it. Hover a row to pick its line out. The limit's row is spending it evenly." }]
-                : []),
-              daysLook === "a"
-                ? { term: "Every day:", text: "a row for each month, a cell for each day, in four steps of shade: under half a day's share of the limit, under a day's share, under twice it, and more. The figures are whole dollars." }
-                : daysLook === "b"
-                  ? { term: "Every day:", text: "a row for each month, a dot for each day, bigger for more. Past the top size, drawn full and ringed." }
-                  : { term: "Every day:", text: "a row for each month, a column for each day, taller for more. Past the top, drawn full with a red notch." },
+              { n: 1, text: "This month, the thick line, adding up day by day, against each of the last three months: the latest solid, then dashed, then dotted. The dark rule is the limit. The scale has a figure every round step, and finer marks between." },
+              { text: "Hover, or tap and drag, to read every line by any day in the table beside it. Hover a row to pick its line out. The limit's row is spending it evenly." },
+              { term: "Every day:", text: "a row for each month, a cell for each day, in four steps of shade: under half a day's share of the limit, under a day's share, under twice it, and more. The figures are whole dollars." },
               { text: "Hover a day to see what it was. Tap it for only that day's charges, under the table, to check or move one; ‹ › or the arrow keys step through the days. Tap it again, Close, or Esc to go back. A month's name opens its Register. Underlined or darker: Saturdays and Sundays." },
               { term: "Payees:", text: "where the money went, the last full month first, with its change on the month before and its share." },
             ]}

@@ -7,7 +7,7 @@ import { statementLink, unconfirmed } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { Choices } from "./Listing.tsx";
 import { AddEntry } from "./Add.tsx";
-import { SOURCE, code, fig, shownMonths } from "./util.ts";
+import { SOURCE, fig, shownMonths } from "./util.ts";
 import { M } from "./marks.tsx";
 
 export const UNSORTED = "unsorted";
@@ -92,7 +92,6 @@ export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn;
         <button className="bs-rcat" onClick={() => setOpen(open ? null : t.id)} aria-expanded={open}>
           {t.category ? (
             <>
-              <span className="bs-code">{code(t.category)}</span>
               <span className={"bs-rcat-name" + (unconfirmed(t) ? " un" : "")}>{nameOf(t.category)}</span>
             </>
           ) : t.guess ? (

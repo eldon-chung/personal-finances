@@ -1,8 +1,9 @@
 // The Ledger · Unconfirmed: charges Claude filed without being sure, by payee, grouped by where
 // they're filed, confirmed like a triage queue. They already count where they're filed (Eldon,
-// 2026-12-03); confirming keeps that or moves them. j/k or ↓/↑ move, Enter confirms as filed (on a
-// section's head, all of it), 1–7 a category, m mixed, a each line of a mixed payee as filed,
-// Shift+Enter all of them as filed, u undo. Tapping works the same on the phone.
+// 2026-12-03); confirming keeps that or moves them. j/k or ↓/↑ move, Enter confirms as filed, 1–7 a
+// category, m mixed, a each line of a mixed payee as filed, s the selected payee's whole section,
+// Shift+Enter all of them as filed, u undo. Each section has its own bar above its name (his
+// ask), "All 18 as Food". Tapping works the same on the phone.
 //
 // His way through it (2026-12-03): look down the list, fix what's wrong, then confirm the rest.
 
@@ -10,14 +11,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import type { Category, Confirm, Ledger, SortCharge, SortPayee } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
-import { code, fig, reduced } from "./util.ts";
+import { fig, reduced } from "./util.ts";
 import { M } from "./marks.tsx";
 
-type Item =
-  | { kind: "payee"; id: string; p: SortPayee }
-  | { kind: "charge"; id: string; p: SortPayee; c: SortCharge }
-  | { kind: "section"; id: string; cat: string; ps: SortPayee[] };
-type Entry = Item | { kind: "head"; id: string; p: SortPayee; more: number } | { kind: "secmore"; id: string; cat: string; hidden: number };
+/** What j/k move through: a payee, or a line of a mixed payee. */
+type Item = { kind: "payee"; id: string; p: SortPayee } | { kind: "charge"; id: string; p: SortPayee; c: SortCharge };
+type Section = { kind: "section"; id: string; cat: string; ps: SortPayee[] };
+type Entry = Item | Section | { kind: "head"; id: string; p: SortPayee; more: number } | { kind: "secmore"; id: string; cat: string; hidden: number };
 
 /** Lines of a mixed payee shown at once; payees per section before its "n more". */
 const LINES = 5;
@@ -103,15 +103,18 @@ export function Listing({ l }: { l: Ledger }) {
     return out;
   }, [l.queue, opened, cats]);
 
-  const items = rows.filter((r): r is Item => r.kind !== "head" && r.kind !== "secmore" && !leaving.has(r.id));
+  const items = rows.filter((r): r is Item => (r.kind === "payee" || r.kind === "charge") && !leaving.has(r.id));
   const at = Math.min(sel, items.length - 1);
   const cur = items[at];
-  const curKey = cur && cur.kind !== "section" ? cur.p.key : null;
+  const curKey = cur ? cur.p.key : null;
+  /** The section a payee is in, and the selected payee's */
+  const sectionOf = (p: SortPayee) => rows.find((r): r is Section => r.kind === "section" && r.cat === (filedOf(p) ?? NONE));
+  const curSec = cur ? sectionOf(cur.p) : undefined;
 
   // After undo or a change of mixed, select the row that came back.
   useEffect(() => {
     if (!want) return;
-    const i = items.findIndex((x) => x.kind !== "section" && x.p.key === want.key && x.kind === want.kind);
+    const i = items.findIndex((x) => x.p.key === want.key && x.kind === want.kind);
     if (i >= 0) {
       setSel(i);
       setWant(null);
@@ -165,7 +168,6 @@ export function Listing({ l }: { l: Ledger }) {
   }
 
   function answer(it: Item, cat: string) {
-    if (it.kind === "section") return;
     if (it.kind === "payee") {
       const ids = it.p.charges.map((c) => c.id);
       setDone((d) => [...d, { parts: [{ ids, key: it.p.key, payee: true }], label: `${it.p.name} → ${nameOf(cat)}${ids.length > 1 ? ` (${ids.length})` : ""}` }]);
@@ -186,7 +188,7 @@ export function Listing({ l }: { l: Ledger }) {
     leave(ids, () => l.confirm(plan));
   }
 
-  const confirmSection = (s: Extract<Item, { kind: "section" }>) =>
+  const confirmSection = (s: Section) =>
     confirmAs(s.ps, (n, ps) => `${nameOf(s.cat)}: ${ps} ${ps === 1 ? "payee" : "payees"}, ${n} ${n === 1 ? "line" : "lines"}`);
   const takeFiled = (p: SortPayee) => confirmAs([p], (n) => `${p.name}: ${n} as filed`);
   const confirmAll = () => confirmAs(l.queue, (n, ps) => `All as filed: ${ps} ${ps === 1 ? "payee" : "payees"}, ${n} ${n === 1 ? "line" : "lines"}`);
@@ -211,7 +213,7 @@ export function Listing({ l }: { l: Ledger }) {
   }
 
   /** Where it's filed: a category, or "mixed" when a payee's lines are filed in more than one. */
-  const guessOf = (it: Item) => (it.kind === "payee" ? filedOf(it.p) : it.kind === "charge" ? it.c.guess : it.cat);
+  const guessOf = (it: Item) => (it.kind === "payee" ? filedOf(it.p) : it.c.guess);
 
   // Keys
   useEffect(() => {
@@ -228,10 +230,8 @@ export function Listing({ l }: { l: Ledger }) {
       if (!cur) return;
       if (k === "j" || k === "ArrowDown") setSel(Math.min(at + 1, items.length - 1));
       else if (k === "k" || k === "ArrowUp") setSel(Math.max(at - 1, 0));
-      else if (cur.kind === "section") {
-        if (k === "Enter") confirmSection(cur);
-        else return;
-      } else if (k === "Enter") {
+      else if (k === "s" && curSec && planFor(curSec.ps).n) confirmSection(curSec);
+      else if (k === "Enter") {
         const g = guessOf(cur);
         if (g === MIXED) toggleMixed(cur.p);
         else if (g) answer(cur, g);
@@ -262,12 +262,7 @@ export function Listing({ l }: { l: Ledger }) {
     if (i >= 0) setSel(i);
   };
 
-  const choicesFor = (it: Item) =>
-    it.kind === "section" ? (
-      <SectionBar s={it} name={nameOf(it.cat)} onConfirm={() => confirmSection(it)} />
-    ) : (
-      <Choices cats={cats} guess={guessOf(it)} onPick={(c) => answer(it, c)} mixed={it.p.mixed} onMixed={() => toggleMixed(it.p)} />
-    );
+  const choicesFor = (it: Item) => <Choices cats={cats} guess={guessOf(it)} onPick={(c) => answer(it, c)} mixed={it.p.mixed} onMixed={() => toggleMixed(it.p)} />;
 
   const payeeRow = (r: Extract<Item, { kind: "payee" }>, on: boolean) => (
     <div key={r.id} className={"bs-item" + (on ? " on" : "")} data-item={r.id}>
@@ -297,33 +292,18 @@ export function Listing({ l }: { l: Ledger }) {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i]!;
     if (r.kind === "section") {
-      const on = cur?.id === r.id;
+      const on = curSec === r;
       const n = r.ps.reduce((a, p) => a + p.n, 0);
       const total = r.ps.reduce((a, p) => a + p.total, 0);
-      const can = planFor(r.ps).n;
       body.push(
         <div key={r.id} className={"bs-sec" + (on ? " on" : "")} data-item={r.id}>
-          <div className="bs-sec-head" onClick={() => pick(r.id)}>
+          <SectionBar s={r} name={nameOf(r.cat)} on={on} onConfirm={() => confirmSection(r)} />
+          <div className="bs-sec-head">
             <span className="bs-strike" />
-            <span className="bs-sec-name">
-              {r.cat !== MIXED && r.cat !== NONE ? <span className="bs-code">{code(r.cat)}</span> : null} {nameOf(r.cat)}
-            </span>
+            <span className="bs-sec-name">{nameOf(r.cat)}</span>
             <span className="num bs-sec-figs">
               {r.ps.length} {r.ps.length === 1 ? "payee" : "payees"} · {n} {n === 1 ? "line" : "lines"} · {fig(total, true)}
             </span>
-            {can ? (
-              <button
-                className="bs-sec-all"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  confirmSection(r);
-                }}
-              >
-                {on ? <kbd>↵</kbd> : null}
-                {r.cat === MIXED ? `All ${can} lines as filed` : `All ${r.ps.length} as ${nameOf(r.cat)}`}
-                <M at="secall" />
-              </button>
-            ) : null}
           </div>
         </div>,
       );
@@ -410,26 +390,15 @@ export function Listing({ l }: { l: Ledger }) {
           {wide && cur ? (
             <div className="bs-bar">
               <div className="bs-bar-what">
-                {cur.kind === "section" ? (
-                  <>
-                    <b>{nameOf(cur.cat)}, all</b>
-                    <span className="num">
-                      {cur.ps.length} {cur.ps.length === 1 ? "payee" : "payees"} · {fig(cur.ps.reduce((a, p) => a + p.total, 0), true)}
-                    </span>
-                  </>
+                <b>{cur.p.name}</b>
+                {cur.kind === "charge" ? (
+                  <span className="num">
+                    {dayDate(cur.c.date)} · {chargeAmount(cur.c)}
+                  </span>
                 ) : (
-                  <>
-                    <b>{cur.p.name}</b>
-                    {cur.kind === "charge" ? (
-                      <span className="num">
-                        {dayDate(cur.c.date)} · {chargeAmount(cur.c)}
-                      </span>
-                    ) : (
-                      <span className="num">
-                        {cur.p.n} {cur.p.n === 1 ? "line" : "lines"} · {fig(cur.p.total, true)}
-                      </span>
-                    )}
-                  </>
+                  <span className="num">
+                    {cur.p.n} {cur.p.n === 1 ? "line" : "lines"} · {fig(cur.p.total, true)}
+                  </span>
                 )}
               </div>
               {choicesFor(cur)}
@@ -469,22 +438,17 @@ export function Listing({ l }: { l: Ledger }) {
   );
 }
 
-/** What Enter does on a section. */
-function SectionBar({ s, name, onConfirm }: { s: Extract<Item, { kind: "section" }>; name: string; onConfirm: () => void }) {
+/** A section's own bar, above its name: the whole section as filed. Inked for the selected payee's section, where s does it. */
+function SectionBar({ s, name, on, onConfirm }: { s: Section; name: string; on: boolean; onConfirm: () => void }) {
   const n = planFor(s.ps).n;
+  if (!n) return null;
   return (
-    <div className="bs-choices bs-sec-bar" onClick={(e) => e.stopPropagation()}>
-      {!n ? (
-        <span className="bs-sec-note">One by one</span>
-      ) : s.cat === MIXED ? (
-        <button className="bs-choice guess" onClick={onConfirm}>
-          <kbd>↵</kbd>All {n} lines as filed
-        </button>
-      ) : (
-        <button className="bs-choice guess" onClick={onConfirm}>
-          <kbd>↵</kbd>All {s.ps.length} as {name}
-        </button>
-      )}
+    <div className="bs-choices bs-sec-bar">
+      <button className={"bs-choice" + (on ? " guess" : "")} onClick={onConfirm}>
+        {on ? <kbd>s</kbd> : null}
+        {s.cat === MIXED ? `All ${n} lines as filed` : `All ${s.ps.length} as ${name}`}
+        <M at="secall" />
+      </button>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import type { Ledger } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { daysIn } from "../clock.ts";
-import { change, chgClass, code, fig, fullMonths, shownMonths, spentIn } from "./util.ts";
+import { change, chgClass, fig, fullMonths, shownMonths, spentIn } from "./util.ts";
 import { biggest, payees, spentBy } from "./series.ts";
 import type { Go } from "./Markets.tsx";
 import { MonthChart } from "./MonthChart.tsx";
@@ -38,9 +38,7 @@ export function Category({ l, cat, at, day, go }: { l: Ledger; cat: string; at?:
   return (
     <div className="bs-cat">
       <header className="bs-head bs-cat-head">
-        <h2>
-          <span className="bs-code">{code(cat)}</span> {c.name}
-        </h2>
+        <h2>{c.name}</h2>
         <span className="bs-head-fig">{c.capped ? "Limited" : "Tracked, no limit"}</span>
       </header>
       <div className="bs-quote num">

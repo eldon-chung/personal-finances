@@ -55,6 +55,10 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
   - A chart that needs room gets a page, and the summary page keeps the figures (finances, 2026-12-03: a small chart of a month's spending "was the hardest to read").
   - Shades of one hue alone don't read for him, though he loves the look. Give them clear steps at round figures, or a size or height, and the figure on tap.
 - **For lists he works through, he reviews, fixes what's wrong, then wants one button for the rest** (finances, 2026-12-03). Give it, with undo for all of it at once.
+  - An action for a group sits with each group, the same for all, not in one place that changes with the selection: one bar for the selected section was "kind of asymmetric, a little out of place" (finances, 2026-12-03).
+- **Don't say a thing twice.** A ticker code beside the name it stands for read as redundant (finances, 2026-12-03). Codes belong where they're the only label, as in a paper's index strip.
+- **Scales want enough marks to read off.** On a running-total chart he asked for "slightly more ticks or at least subticks": a figure every round step, and a ruler's finer marks between.
+- **A summary is also a way in.** He asked for the index strip to open each category: figures he sees first should lead to their detail.
 - **A state shown only by its material needs a label the first time.** He loved the ledger's look, but couldn't tell pencil (Claude's guess), ink (confirmed) and a red strike-through (taken back) apart, or what "as pencilled" meant.
 - **Legibility wins over effect.** He rejected:
   - a shadow that "ends up obscuring text";

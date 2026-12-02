@@ -19,7 +19,6 @@ import { Statements } from "./Statements.tsx";
 import { Guide } from "./Guide.tsx";
 import { Ticker } from "./Ticker.tsx";
 import { Category } from "./Category.tsx";
-import { LooksProvider, ProofStrip, useLooks } from "./proof.tsx";
 import { dateline, dayOf, readRoute, routeHash, type Route } from "./util.ts";
 
 /** The page in the URL's hash, so reload and back work. */
@@ -63,10 +62,8 @@ export function App({ ledger: l }: { ledger: Ledger }) {
   const toRegister = (month: string, cat: string | null) => go({ tab: "register", month, cat });
   const tab = route.tab;
   const front = tab === "front" || tab === "category";
-  const [looks, setLook] = useLooks();
 
   return (
-    <LooksProvider value={looks}>
     <div className="ledger">
       <header className="bs-mast">
         <div className="bs-ear">
@@ -132,9 +129,7 @@ export function App({ ledger: l }: { ledger: Ledger }) {
         <Guide l={l} today={today} />
       )}
       <Problem l={l} />
-      <ProofStrip looks={looks} set={setLook} />
     </div>
-    </LooksProvider>
   );
 }
 
