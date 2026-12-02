@@ -346,7 +346,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 9, text: "Confirms each line where it's filed." },
             { n: 10, text: "Back to one answer for the payee." },
             { n: 11, text: "Once you've looked through and moved what's wrong: everything left, as filed. A payee filed in two places is marked mixed, each line kept. u takes it all back." },
-            { n: 12, text: "Each section's bar confirms the whole section where it's filed, the payees under “more” too. Inked for the selected payee's section, where s does the same." },
+            { n: 12, text: "Each section's bar confirms the whole section where it's filed, the payees under “more” too. The selected payee's section shows s, which does the same." },
             { text: "Confirming a payee files its later charges too." },
             { text: "On the phone, tap a row: its answers open under it, where it's filed first." },
           ]}

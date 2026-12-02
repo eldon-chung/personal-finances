@@ -34,7 +34,7 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 
 - **Front page:**
   - The strip of what's left under each cap. Each opens its category's page (his ask, 2026-12-03).
-  - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under. Each section has its own full-width bar above its name, "All 18 as Food", inked for the selected payee's section. "Confirm all" at the foot keeps the rest as filed.
+  - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under. Each section has its own full-width bar above its name, "All 18 as Food", all alike and joined to the name, with a clear gap above each section so a bar never reads as the end of the one before (his ask). The selected payee's section shows s. "Confirm all" at the foot keeps the rest as filed.
   - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month in figures: to date, usual by now, heading for, a day, left. The figures open the category's page at its month chart.
   - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page.
 - **A category's page** (`#markets/food`; `#markets/food/month` opens it at the chart), like a paper's page for one stock. From his idea: "clicking on it navigates to a page that is a lot more detailed".

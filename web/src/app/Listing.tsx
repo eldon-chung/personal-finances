@@ -438,13 +438,17 @@ export function Listing({ l }: { l: Ledger }) {
   );
 }
 
-/** A section's own bar, above its name: the whole section as filed. Inked for the selected payee's section, where s does it. */
+/**
+ * A section's own bar, joined to its name below it, with a clear gap above the section so it never
+ * reads as the end of the one before (Eldon, 2026-12-03). All alike; the selected payee's section
+ * shows s, which does it.
+ */
 function SectionBar({ s, name, on, onConfirm }: { s: Section; name: string; on: boolean; onConfirm: () => void }) {
   const n = planFor(s.ps).n;
   if (!n) return null;
   return (
     <div className="bs-choices bs-sec-bar">
-      <button className={"bs-choice" + (on ? " guess" : "")} onClick={onConfirm}>
+      <button className="bs-choice guess" onClick={onConfirm}>
         {on ? <kbd>s</kbd> : null}
         {s.cat === MIXED ? `All ${n} lines as filed` : `All ${s.ps.length} as ${name}`}
         <M at="secall" />
