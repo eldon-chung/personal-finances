@@ -67,8 +67,6 @@
   font: 500 13px var(--table);
   letter-spacing: 0.02em;
 }
-.ledger .bs-dateline nav { display: flex; gap: 18px; }
-.ledger .bs-dateline nav a { text-decoration: none; font-variant-caps: all-small-caps; letter-spacing: 0.07em; font-size: 14px; }
 
 /* ---------- ticker ---------- */
 
@@ -191,6 +189,7 @@
 .ledger .bs-lim-avg { font-weight: 650; text-decoration: underline dotted; text-underline-offset: 4px; }
 .ledger .bs-lim-m { display: none; }
 .ledger .bs-wait { display: block; font: italic 500 12px var(--table); color: var(--hint); }
+.ledger .bs-field-wrap { display: flex; justify-content: flex-end; align-items: baseline; gap: 4px; }
 .ledger .bs-field { display: flex; justify-content: flex-end; align-items: baseline; gap: 3px; font: 600 15px var(--table); color: var(--faint); }
 .ledger .bs-field input {
   width: 76px;
@@ -267,17 +266,17 @@
   font-variant-caps: all-small-caps;
   letter-spacing: 0.07em;
   padding: 2px 0 3px;
-  margin-left: 22px;
+  margin-left: 40px;
   color: var(--mute);
   border-bottom: 2px solid transparent;
 }
 .ledger .bs-tabs a.on { color: var(--ink); border-bottom-color: var(--ink); }
-.ledger .bs-tabs .bs-tab-add { color: var(--ink); margin-left: 30px; padding-left: 14px; border-left: 1px solid var(--rule); }
+.ledger .bs-tabs .bs-tab-add { color: var(--ink); margin-left: 48px; padding-left: 14px; border-left: 1px solid var(--rule); }
 @media (hover: hover) { .ledger .bs-tabs a:not(.on):hover { color: var(--ink); } }
 
 /* ---------- the key to the small italic figures ---------- */
 
-.ledger .bs-key { font: italic 500 12px/1.3 var(--table); color: var(--hint); text-transform: none; letter-spacing: 0; white-space: normal; }
+.ledger .bs-key { font: italic 500 12px/1.3 var(--table); color: var(--hint); text-transform: none; letter-spacing: 0; white-space: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
 .ledger .bs-key-plus { font-style: normal; font-weight: 700; }
 .ledger .bs-keycell { text-align: left; vertical-align: bottom; }
 .ledger .bs-key-line { display: none; }
@@ -405,6 +404,77 @@
 .ledger .bs-st-at { color: var(--mute); white-space: nowrap; }
 .ledger .bs-muted { color: var(--mute); font-style: italic; }
 
+/* ---------- the guide ---------- */
+
+/* A numbered mark: ink square, paper figure, the annotated graphic's key */
+.ledger span.bs-mk {
+  display: inline-block; min-width: 16px; height: 16px; padding: 0 3px; margin-left: 4px; box-sizing: border-box;
+  background: var(--ink); color: var(--paper);
+  font: normal 700 10.5px/16px var(--table); font-variant-numeric: tabular-nums; font-variant-caps: normal;
+  letter-spacing: 0; text-transform: none; text-decoration: none; text-align: center; vertical-align: 0.1em;
+}
+.ledger .bs-guide { margin-top: 18px; }
+.ledger .bs-guide-toc a { padding: 3px 8px 3px 0; color: var(--mute); text-decoration: none; }
+.ledger .bs-guide-toc a:not(:last-child)::after { content: "·"; margin-left: 8px; color: var(--faint); }
+@media (hover: hover) { .ledger .bs-guide-toc a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+.ledger .bs-guide-part { margin-top: 34px; scroll-margin-top: 10px; }
+.ledger .bs-guide-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); margin-top: 10px; }
+.ledger .bs-guide-body.solo { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.ledger .bs-guide-spec { padding-right: 24px; border-right: 1px solid var(--rule); min-width: 0; }
+.ledger .bs-guide-notes { padding-left: 24px; min-width: 0; }
+.ledger .bs-guide-body.solo .bs-guide-notes { padding-left: 0; }
+
+.ledger .bs-spec { margin: 0; padding: 10px 14px 14px; background: var(--band); }
+.ledger .bs-spec figcaption { font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--mute); margin-bottom: 8px; }
+.ledger .bs-spec .bs-head { display: none; }
+.ledger .bs-spec .bs-bar { position: static; background: none; }
+.ledger .bs-spec .bs-choice { background: var(--band); }
+.ledger .bs-spec .bs-choice.guess { background: var(--ink); }
+.ledger .bs-spec .bs-item.on { background: var(--sel); }
+.ledger .bs-spec .bs-more-lines { background: none; }
+.ledger .bs-spec-gap { padding: 12px 0 2px; font: italic 500 13px var(--serif); color: var(--mute); }
+.ledger .bs-spec .bs-key { text-decoration: none; }
+.ledger .bs-guide-ears { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+.ledger .bs-spec .bs-ticker { border-bottom: 0; }
+.ledger .bs-spec .bs-rday { margin: 0; border-top: 1px solid var(--ink); }
+.ledger .bs-spec .bs-gauge > .bs-mk { position: absolute; left: 0; top: -15px; margin: 0; }
+.ledger .bs-spec .bs-dates { white-space: nowrap; }
+
+.ledger .bs-notes { list-style: none; margin: 0; padding: 0; font: 400 15px/1.45 var(--serif); }
+.ledger .bs-notes li { display: grid; grid-template-columns: 26px minmax(0, 1fr); padding: 5px 0 6px; border-bottom: 1px dotted var(--rule); }
+.ledger .bs-notes li:first-child { padding-top: 0; }
+.ledger .bs-note-n { color: var(--faint); font-family: var(--table); }
+.ledger .bs-note-n .bs-mk { margin: 2px 0 0; vertical-align: top; }
+.ledger .bs-notes b { font-weight: 650; }
+.ledger .bs-notes .bs-chg { font-size: inherit; }
+
+.ledger .bs-keys { margin-top: 18px; }
+.ledger .bs-keys caption { text-align: left; font: 650 17px var(--serif); padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
+.ledger .bs-keys th { width: 150px; font: 500 14px var(--table) !important; white-space: nowrap; }
+.ledger .bs-keys td { font: 400 15px var(--serif); }
+.ledger .bs-k { display: inline-block; min-width: 20px; padding: 1px 5px 0; border: 1px solid var(--rule); border-bottom-width: 2px; font: 600 12.5px/1.35 var(--table); color: var(--ink); text-align: center; }
+
+.ledger .bs-typed { font-size: 15px; }
+.ledger .bs-typed tbody th { font: 500 16px var(--table); white-space: nowrap; width: 45%; }
+.ledger .bs-typed td.num { text-align: left; color: var(--mute); }
+.ledger .bs-typed-gap th { font: 600 12px var(--table) !important; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mute); padding-top: 14px !important; border-bottom: 1px solid var(--ink); }
+.ledger .bs-typed tr.bs-typed-gap { border-bottom: 0; }
+
+.ledger .bs-tg { display: flex; flex-direction: column; gap: 16px; }
+.ledger .bs-tg figcaption { margin-bottom: 0; }
+.ledger .bs-tg-x { width: fit-content; min-width: 300px; max-width: 100%; }
+.ledger .bs-tg-sent { font: italic 500 14px var(--serif); color: var(--mute); margin-bottom: 5px; }
+.ledger .bs-tg-sent .bs-mk { margin: 0 4px 0 0; }
+.ledger .bs-tg-msg { max-width: 100%; padding: 8px 12px 9px; background: oklch(0.985 0.006 80); border-left: 3px solid var(--ink); font: 400 14.5px/1.4 var(--table); white-space: pre-wrap; }
+.ledger .bs-tg-msg pre { margin: 0; font: 400 13.5px/1.35 "DejaVu Sans Mono", "Menlo", ui-monospace, monospace; white-space: pre; }
+.ledger .bs-tg-keys { display: flex; flex-direction: column; gap: 0; margin-top: 4px; }
+.ledger .bs-tg-keys > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.ledger .bs-tg-keys span { padding: 5px 6px 4px; margin: 0 -1px -1px 0; border: 1px solid var(--rule); text-align: center; font: 500 13px var(--table); }
+
+.ledger .bs-words { display: grid; grid-template-columns: 140px minmax(0, 1fr); margin: 0; font: 400 15px/1.45 var(--serif); }
+.ledger .bs-words dt, .ledger .bs-words dd { margin: 0; padding: 5px 0 6px; border-bottom: 1px dotted var(--rule); }
+.ledger .bs-words dt { font-weight: 650; }
+
 /* ---------- a change that didn't save ---------- */
 
 .ledger .bs-problem {
@@ -425,7 +495,6 @@
   .ledger .bs-ear b { font-size: 15px; }
   .ledger .bs-ear-r { grid-area: r; justify-content: flex-end; }
   .ledger .bs-dateline { flex-direction: column; gap: 2px; }
-  .ledger .bs-dateline nav { gap: 14px; }
   .ledger .bs-ticker { flex-direction: column; }
   .ledger .bs-tick { border-right: 0; margin: 0; padding: 5px 0; border-bottom: 1px dotted var(--rule); display: grid; grid-template-columns: 56px 1fr auto; }
   .ledger .bs-tick:last-child { border-bottom: 0; }
@@ -457,7 +526,7 @@
   .ledger .bs-lim-cols { display: none; }
   .ledger .bs-lim { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 6px; }
   .ledger .bs-lim-name { grid-column: 1 / 3; grid-row: 1; }
-  .ledger .bs-field { grid-column: 3 / 5; grid-row: 1; }
+  .ledger .bs-field-wrap { grid-column: 3 / 5; grid-row: 1; }
   .ledger .bs-lim-m { display: block; font: 600 12px var(--table); color: var(--mute); text-transform: uppercase; letter-spacing: 0.03em; }
   .ledger .bs-lim-h, .ledger .bs-lim-avg { font-size: 14px; }
   .ledger .bs-lim-now { grid-template-columns: 1fr auto; row-gap: 4px; }
@@ -469,9 +538,23 @@
   .ledger .bs-table tbody th { font-size: 15px; white-space: normal; }
   .ledger .bs-table .bs-code { display: none; }
 
-  .ledger .bs-tabs { display: grid; grid-template-columns: repeat(4, auto); width: 100%; margin-top: 4px; border-top: 1px solid var(--rule); }
-  .ledger .bs-tabs a { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15.5px; border-bottom-width: 3px; }
-  .ledger .bs-tabs .bs-tab-add { margin: 0; padding-left: 0; border-left: 1px solid var(--rule); }
+  .ledger .bs-tabs { display: flex; justify-content: space-between; width: 100%; margin-top: 4px; border-top: 1px solid var(--rule); }
+  .ledger .bs-tabs a { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.03em; white-space: nowrap; border-bottom-width: 3px; }
+  .ledger .bs-tabs .bs-tab-add { margin: 0; padding-left: 9px; border-left: 1px solid var(--rule); }
+
+  .ledger .bs-guide-body { grid-template-columns: minmax(0, 1fr); }
+  .ledger .bs-guide-spec { padding: 0; border: 0; margin-bottom: 12px; }
+  .ledger .bs-guide-notes { padding: 0; }
+  .ledger .bs-spec { padding: 8px 10px 12px; margin: 0 -6px; }
+  .ledger .bs-wide-only { display: none !important; }
+  .ledger .bs-guide-ears .bs-ear { border: 0; padding: 0; }
+  .ledger .bs-spec .bs-tick { grid-template-columns: 76px 1fr auto; }
+  .ledger .bs-spec .bs-gauge { margin-top: 20px; }
+  .ledger .bs-spec .bs-guess { white-space: normal; }
+  .ledger .bs-guide-toc a { padding-top: 7px; padding-bottom: 7px; }
+  .ledger .bs-keys th { width: 120px; }
+  .ledger .bs-words { grid-template-columns: 110px minmax(0, 1fr); }
+  .ledger .bs-tg-msg pre { font-size: 12.5px; }
   .ledger .bs-keycell .bs-key { display: block; max-width: 110px; }
   .ledger .bs-key-line { display: block; text-align: right; padding: 2px 0 4px; }
 
@@ -516,4 +599,9 @@
   .ledger .bs-st-n::after { content: " " attr(data-label); }
   .ledger .bs-st-at { grid-area: at; }
   .ledger .bs-st-file { grid-area: file; text-align: right !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* The narrowest phones: the five tabs still fit */
+@media (max-width: 370px) {
+  .ledger .bs-tabs a { font-size: 13px; letter-spacing: 0.02em; }
 }

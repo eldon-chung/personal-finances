@@ -4,6 +4,7 @@
 import type { Ledger, Month } from "../data.ts";
 import { monthName } from "../format.ts";
 import { capped, change, code, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
+import { M } from "./marks.tsx";
 
 function Spark({ values }: { values: number[] }) {
   if (values.length < 2) return null;
@@ -21,17 +22,19 @@ function Spark({ values }: { values: number[] }) {
 /** Opens the Register at a month, and a category ("unsorted" for what isn't sorted). */
 export type Go = (month: string, cat: string | null) => void;
 
-/** "+ unsorted, Claude's guess": the key to the small italic figures, shown while there are any. */
+/** "+ unsorted, Claude's guess": the key to the small italic figures, shown while there are any. It opens the Guide. */
 export function WaitKey({ className = "" }: { className?: string }) {
   return (
-    <span className={"bs-key " + className}>
+    <a className={"bs-key " + className} href="#guide/markets">
       <span className="bs-key-plus">+</span> unsorted, Claude's guess
-    </span>
+    </a>
   );
 }
 
-export function Markets({ l, go }: { l: Ledger; go: Go }) {
+/** only: some categories, for the Guide's specimen. */
+export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] }) {
   const months = shownMonths(l);
+  const shows = (c: { key: string }) => !only || only.includes(c.key);
   const full = fullMonths(l);
   const [prev, last] = [full.at(-2), full.at(-1)];
   const avgOf = (cat: string) => {
@@ -46,20 +49,27 @@ export function Markets({ l, go }: { l: Ledger; go: Go }) {
   const old = (i: number) => i < months.length - 3;
 
   const anyWaiting = months.some((m) => Object.values(m.waiting).some((w) => w > 0));
-  const cell = (m: Month, i: number, cat: string) => {
+  const cell = (m: Month, i: number, cat: string, marked: boolean) => {
     const v = spentIn(m, cat);
     const w = m.waiting[cat] ?? 0;
     return (
       <td key={m.month} className={"num" + (old(i) ? " old" : "") + (m.month === l.thisMonth ? " now" : "")}>
         <button className="bs-cell" onClick={() => go(m.month, cat)}>
           {v ? fig(v) : "–"}
-          {w > 0 ? <span className="bs-wait">+{fig(w)}</span> : null}
+          <M at="fig" when={marked && m === prev} />
+          {w > 0 ? (
+            <span className="bs-wait">
+              +{fig(w)}
+              <M at="wait" when={marked && m === last} />
+            </span>
+          ) : null}
         </button>
       </td>
     );
   };
 
   const row = (c: { key: string; name: string }, quiet: boolean) => {
+    const marked = !quiet;
     const ch = prev && last ? change(spentIn(prev, c.key), spentIn(last, c.key)) : null;
     // While much of either month is unsorted, the change is provisional: set quietly, not in red or blue.
     const shaky = (m: Month) => (m.waiting[c.key] ?? 0) > 0.25 * Math.max(spentIn(m, c.key), 1);
@@ -69,14 +79,19 @@ export function Markets({ l, go }: { l: Ledger; go: Go }) {
         <th scope="row">
           <span className="bs-code">{code(c.key)}</span> {c.name}
         </th>
-        {months.map((m, i) => cell(m, i, c.key))}
-        <td className={"num bs-chg " + (ch ? (prov ? "prov" : ch.up ? "up" : "down") : "")} title={prov && ch ? "Provisional: much is unsorted" : undefined}>{ch?.text ?? ""}</td>
+        {months.map((m, i) => cell(m, i, c.key, marked))}
+        <td className={"num bs-chg " + (ch ? (prov ? "prov" : ch.up ? "up" : "down") : "")} title={prov && ch ? "Provisional: much is unsorted" : undefined}>
+          {ch?.text ?? ""}
+          <M at="chg" when={marked} />
+        </td>
         <td className="num bs-avg">
           {fig(avgOf(c.key))}
+          <M at="avg" when={marked} />
           {avgWait(c.key) >= 50 ? <span className="bs-wait">+{fig(avgWait(c.key))}</span> : null}
         </td>
         <td className="bs-trend">
           <Spark values={full.map((m) => spentIn(m, c.key))} />
+          <M at="trend" when={marked} />
         </td>
       </tr>
     );
@@ -96,7 +111,13 @@ export function Markets({ l, go }: { l: Ledger; go: Go }) {
               <th key={m.month} scope="col" className={"num" + (old(i) ? " old" : "")}>
                 <button className="bs-colhead" onClick={() => go(m.month, null)}>
                   {monthName(m.month, true)}
-                  {m.month === l.thisMonth ? <small>to date</small> : null}
+                  <M at="month" when={m === last} />
+                  {m.month === l.thisMonth ? (
+                    <small>
+                      to date
+                      <M at="now" />
+                    </small>
+                  ) : null}
                 </button>
               </th>
             ))}
@@ -109,17 +130,21 @@ export function Markets({ l, go }: { l: Ledger; go: Go }) {
             <th className="bs-trend" />
           </tr>
         </thead>
-        <tbody>{capped(l.categories).map((c) => row(c, false))}</tbody>
+        <tbody>{capped(l.categories).filter(shows).map((c) => row(c, false))}</tbody>
         <tbody className="bs-tracked">
           <tr className="bs-sub">
-            <th colSpan={months.length + 4}>Tracked, no limit</th>
+            <th colSpan={months.length + 4}>
+              Tracked, no limit
+              <M at="tracked" />
+            </th>
           </tr>
-          {tracked(l.categories).map((c) => row(c, true))}
+          {tracked(l.categories).filter(shows).map((c) => row(c, true))}
         </tbody>
         <tbody>
           <tr className="bs-unsorted">
             <th scope="row">
               <span className="bs-code">—</span> Unsorted
+              <M at="unsorted" />
             </th>
             {months.map((m, i) => (
               <td key={m.month} className={"num" + (old(i) ? " old" : "")}>
@@ -132,7 +157,10 @@ export function Markets({ l, go }: { l: Ledger; go: Go }) {
             <td colSpan={3} />
           </tr>
           <tr className="bs-total">
-            <th scope="row">All spending</th>
+            <th scope="row">
+              All spending
+              <M at="total" />
+            </th>
             {months.map((m, i) => (
               <td key={m.month} className={"num" + (old(i) ? " old" : "")}>
                 {fig(m.total)}

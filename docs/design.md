@@ -21,15 +21,15 @@ Chosen on 2026-12-01 from four directions on his real transactions, then a mix (
 - **Type:**
   - Source Serif 4 for heads and names.
   - Libre Franklin with tabular lining figures (`.num`) for every figure and table. This is newspaper table type, and it's why the figures read well.
-- **Words:** the paper's own. "The Ledger" masthead, "Day 24 of 30", "Awaiting listing" for sorting, "Limits" for caps, "Markets" for spending by month, "Register" and "Statements".
+- **Words:** the paper's own. "The Ledger" masthead, "Day 24 of 30", "Awaiting listing" for sorting, "Limits" for caps, "Markets" for spending by month, "Register", "Statements" and "Guide".
 - **Figures, and what's unsorted:**
   - A figure is what's sorted.
-  - Beneath it, "+81" in brown italic is unsorted money Claude guesses belongs to that row. It's explained by a key in the same style, "+ unsorted, Claude's guess", shown while anything is unsorted. (Eldon didn't follow the pluses without it.)
+  - Beneath it, "+81" in brown italic is unsorted money Claude guesses belongs to that row. A key in the same style, "+ unsorted, Claude's guess", is shown while anything is unsorted, and opens the Guide's Markets part. (Eldon didn't follow the pluses without it.)
   - A month-on-month change is set in muted italic, as provisional, while much of either month is unsorted.
 
 ## The pages
 
-Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statements`).
+Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statements`, `#guide/markets`).
 
 - **Front page:**
   - The strip of what's left under each cap.
@@ -38,6 +38,10 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
   - Markets: months as columns, change, 3-month average and a sparkline. The capped three lead; the rest are tracked with no limit.
 - **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov").
 - **Statements:** upload UOB's downloads (button or drop), each with a result line, then every statement imported.
+- **Guide:** how to read each page. Explanations live here, not on the pages: "instead of adding more explainers inline on the main site, perhaps have a tab that explains it … not a tutorial but a guide or manual page" (Eldon, 2026-12-02).
+  - Each part is a specimen cut from the page beside short numbered notes, like a paper's annotated graphic. The specimens are the pages' own components on his data, so they can't drift from the page: a component puts `<M at="chg"/>` where the Guide may point, and the mark shows only inside a specimen (`web/src/app/marks.tsx`).
+  - Parts: the strip, Awaiting listing (with the keys), Limits, Markets, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
+  - When a page changes, change its Guide part in the same commit.
 
 **Sorting** is keyboard-first, like the media manager's Triage, which he loved:
 - j/k or ↓/↑ to move;

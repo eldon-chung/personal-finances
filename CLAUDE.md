@@ -13,7 +13,8 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 1. **More design rounds on The Ledger** (`docs/design.md`). Eldon expects to iterate on it a lot before it's deployed (2026-12-01).
    - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.102.71.74 npm run dev:web`. He looks at `http://eldon-odroidh4:5181/` on his desktop and phone.
    - Writes there land in `data/design`, a copy of the live data with Claude's guesses for the 209 waiting charges.
-   - Round 3 added the tabs (Front page, Register, Statements, + Add), the key for the "+ unsorted" figures, payments added on the page, uploads, and charges linked to their statement's page. He hasn't reacted to round 3 yet.
+   - Round 3 added the tabs (Front page, Register, Statements, + Add), the key for the "+ unsorted" figures, payments added on the page, uploads, and charges linked to their statement's page.
+   - Round 4 (2026-12-02) added the Guide tab, at his asking: explanations go there, not inline. He's adding critiques of round 3 and 4.
 2. **Deploy, only when he says.**
    - Deploying migrates the live database (Claude's guesses, mixed payees, kept statements), replaces the bare page, and switches the bot to the slips.
    - Copy Claude's guesses from `data/design` to the live database by charge id, rather than asking the API again.

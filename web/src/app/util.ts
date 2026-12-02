@@ -49,19 +49,21 @@ export const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(p
 
 /* ---------- pages ---------- */
 
-/** The three pages, in the URL's hash: "" (the front page, or one of its sections), "#register/2026-11/food", "#statements". */
-export type Route = { tab: "front"; at?: string } | { tab: "register"; month: string | null; cat: string | null } | { tab: "statements" };
+/** The pages, in the URL's hash: "" (the front page, or one of its sections), "#register/2026-11/food", "#statements", "#guide/markets". */
+export type Route = { tab: "front"; at?: string } | { tab: "register"; month: string | null; cat: string | null } | { tab: "statements" } | { tab: "guide"; at?: string };
 
 export function readRoute(hash: string): Route {
   const [tab, month, cat] = hash.replace(/^#/, "").split("/");
   if (tab === "register") return { tab, month: month && /^\d{4}-\d{2}$/.test(month) ? month : null, cat: cat ? decodeURIComponent(cat) : null };
   if (tab === "statements") return { tab };
+  if (tab === "guide") return { tab, at: month || undefined };
   return { tab: "front", at: tab || undefined };
 }
 
 export function routeHash(r: Route): string {
   if (r.tab === "register") return "#register" + (r.month ? `/${r.month}${r.cat ? `/${encodeURIComponent(r.cat)}` : ""}` : "");
   if (r.tab === "statements") return "#statements";
+  if (r.tab === "guide") return "#guide" + (r.at ? `/${r.at}` : "");
   return r.at ? `#${r.at}` : "#";
 }
 

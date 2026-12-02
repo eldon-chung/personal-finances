@@ -8,6 +8,7 @@ import { dayDate, monthName } from "../format.ts";
 import { Choices } from "./Listing.tsx";
 import { AddEntry } from "./Add.tsx";
 import { SOURCE, code, fig, shownMonths } from "./util.ts";
+import { M } from "./marks.tsx";
 
 export const UNSORTED = "unsorted";
 
@@ -44,10 +45,15 @@ function Sources({ t }: { t: Txn }) {
       ),
     );
   }
-  return <span className="bs-src">{out.map((x, i) => [i ? <span key={`d${i}`} className="bs-src-dot"> · </span> : null, x])}</span>;
+  return (
+    <span className="bs-src">
+      {out.map((x, i) => [i ? <span key={`d${i}`} className="bs-src-dot"> · </span> : null, x])}
+      <M at="src" />
+    </span>
+  );
 }
 
-function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpen: (id: number | null) => void }) {
+export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpen: (id: number | null) => void }) {
   const [sure, setSure] = useState(false);
   const nameOf = (k: string | null) => l.categories.find((c) => c.key === k)?.name ?? "";
   // While its categories are open: 1–7 pick one, Esc closes.
@@ -73,7 +79,13 @@ function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpe
       <div className={"bs-rrow" + (t.category ? "" : " unsorted")}>
         <span className="bs-rname" title={t.payee}>
           {t.name}
-          {t.status === "pending" ? <small className="bs-pending"> pending</small> : null}
+          {t.status === "pending" ? (
+            <small className="bs-pending">
+              {" "}
+              pending
+              <M at="pending" />
+            </small>
+          ) : null}
         </span>
         <button className="bs-rcat" onClick={() => setOpen(open ? null : t.id)} aria-expanded={open}>
           {t.category ? (
@@ -86,6 +98,7 @@ function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpe
           ) : (
             <i>Unsorted</i>
           )}
+          <M at="cat" />
         </button>
         <span className="bs-rsrc">
           <Sources t={t} />
@@ -94,8 +107,12 @@ function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpe
               {sure ? "Sure?" : "Remove"}
             </button>
           ) : null}
+          <M at="remove" />
         </span>
-        <span className="num bs-ramt">{amount}</span>
+        <span className="num bs-ramt">
+          {amount}
+          <M at="amount" />
+        </span>
       </div>
       {open ? (
         <Choices

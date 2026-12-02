@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import type { ImportResult, Ledger } from "../data.ts";
 import { dayDate } from "../format.ts";
 import { uploadedAt } from "./util.ts";
+import { M } from "./marks.tsx";
 
-type Upload = { n: number; name: string; state: "waiting" | "reading" | "done" | "error"; r?: ImportResult; error?: string };
+export type Upload = { n: number; name: string; state: "waiting" | "reading" | "done" | "error"; r?: ImportResult; error?: string };
 
 const covers = (a: string | null, b: string | null) => (a && b ? (a === b ? dayDate(a, false) : `${dayDate(a, false)} – ${dayDate(b, false)}`) : "–");
 
-function Result({ u }: { u: Upload }) {
+export function Result({ u }: { u: Upload }) {
   if (u.state === "waiting" || u.state === "reading")
     return (
       <div className="bs-up">
@@ -31,12 +32,16 @@ function Result({ u }: { u: Upload }) {
       <b className="bs-up-name">{u.name}</b>
       <span className="bs-up-what num">
         <span className="bs-up-kind">{r.kind === "card" ? "Card" : "Bank"}</span>
-        {r.added} new · {r.matched} matched · {r.known} already here
+        {r.added} new
+        <M at="new" /> · {r.matched} matched
+        <M at="matched" /> · {r.known} already here
+        <M at="known" />
         {r.stray ? <span className="bad"> · {r.stray} lines unread</span> : null}
       </span>
       {r.sorted || r.unsure ? (
         <span className="bs-up-claude num">
           Claude sorted {r.sorted}
+          <M at="sorted" />
           {r.unsure ? (
             <>
               {" "}

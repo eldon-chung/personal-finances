@@ -62,6 +62,7 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
   - Use labels, data, and short empty states ("Nothing due.").
   - An error that can't be read may suggest a form ("Try “fri” or “23 nov”").
   - Bot help text is the exception.
+  - **When something does need explaining, it goes in a Guide page,** a manual reached from the nav, not inline and not a tutorial (finances, 2026-12-02). The page itself keeps only labels and keys.
 - **Phone is first-class.** He uses the app on the move, and on his desktop at midday and in the evening.
 
 ## Colour and type rules

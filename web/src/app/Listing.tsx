@@ -7,6 +7,7 @@ import gsap from "gsap";
 import type { Category, Ledger, SortCharge, SortPayee } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { fig, reduced } from "./util.ts";
+import { M } from "./marks.tsx";
 
 type Item = { kind: "payee"; id: string; p: SortPayee } | { kind: "charge"; id: string; p: SortPayee; c: SortCharge };
 
@@ -23,7 +24,8 @@ interface Done {
   payee?: boolean;
 }
 
-const span = (p: SortPayee) => {
+/** The months a payee's waiting charges are from: "Oct–Nov". */
+export const span = (p: SortPayee) => {
   const a = monthName(p.first.slice(0, 7), true), b = monthName(p.last.slice(0, 7), true);
   return a === b ? a : `${a}–${b}`;
 };
@@ -333,11 +335,13 @@ export function Choices({ cats, guess, onPick, mixed, onMixed }: { cats: Categor
         <button key={c.key} className={"bs-choice" + (c.key === guess ? " guess" : "")} onClick={() => onPick(c.key)}>
           <kbd>{c.key === guess ? "↵" : i + 1}</kbd>
           {c.name}
+          {c.key === guess ? <M at="guess" /> : <M at="pick" when={i === 0 || (i === 1 && cats[0]!.key === guess)} />}
         </button>
       ))}
       {!mixed && onMixed ? (
         <button className={"bs-choice bs-choice-mixed" + (guess === MIXED ? " guess" : "")} onClick={onMixed}>
           <kbd>{guess === MIXED ? "↵" : "m"}</kbd>Mixed
+          <M at="mixed" />
         </button>
       ) : null}
     </div>
