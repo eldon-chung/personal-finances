@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Db } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
 import {
-  importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
+  confirm, importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
 } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { pdfText } from "./parse/text.ts";
@@ -85,11 +85,25 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     }
   });
 
-  /** Undo: charges back to unsorted, and with a payee's key, his answer for it. */
-  app.post<{ Body: { ids: number[]; key?: string } }>("/api/unsort", async (req, reply) => {
-    const { ids, key } = req.body ?? {};
+  /** Undo: charges back where Claude filed them; with payees' keys, his answers for them; unmix, payees no longer mixed. */
+  app.post<{ Body: { ids: number[]; key?: string; keys?: string[]; unmix?: string[] } }>("/api/unsort", async (req, reply) => {
+    const { ids, key, keys = [], unmix = [] } = req.body ?? {};
+    const words = (xs: unknown) => Array.isArray(xs) && xs.every((x) => typeof x === "string" && x);
     if (!Array.isArray(ids) || !ids.every(Number.isInteger)) return reply.code(400).send({ error: "Which charges?" });
-    return { changed: unsort(db, ids, typeof key === "string" && key ? key : undefined) };
+    if (!words(keys) || !words(unmix)) return reply.code(400).send({ error: "Which payees?" });
+    return { changed: unsort(db, ids, typeof key === "string" && key ? [key, ...keys] : keys, unmix) };
+  });
+
+  /** Several answers at once: "Confirm all". */
+  app.post<{ Body: { payees: { key: string; category: string }[]; charges: { id: number; category: string }[]; mixed: string[] } }>("/api/confirm", async (req, reply) => {
+    const { payees = [], charges = [], mixed = [] } = req.body ?? {};
+    const known = new Set((db.prepare("select key from categories").all() as { key: string }[]).map((c) => c.key));
+    const ok =
+      Array.isArray(payees) && payees.every((p) => typeof p?.key === "string" && p.key && known.has(p.category)) &&
+      Array.isArray(charges) && charges.every((c) => Number.isInteger(c?.id) && known.has(c.category)) &&
+      Array.isArray(mixed) && mixed.every((k) => typeof k === "string" && k);
+    if (!ok) return reply.code(400).send({ error: "Those answers didn't make sense." });
+    return { changed: confirm(db, { payees, charges, mixed }) };
   });
 
   /** A payment he adds on the page (PayLah or cash), as he'd log it on the bot. */

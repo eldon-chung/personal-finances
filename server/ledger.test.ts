@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDb, type Db } from "./db.ts";
-import { imports, importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, unsort, type Txn } from "./ledger.ts";
+import { confirm, imports, importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, unsort, type Txn } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { parseUobText } from "./parse/uob-sms.ts";
 import { BANK, CARD } from "./parse/fixtures.ts";
@@ -242,6 +242,36 @@ test("a charge Claude was unsure of counts where it filed it, until he confirms 
   // Confirming the payee confirms both
   assert.equal(sortPayee(db, "TANGS AT VIVOCITY", "discretionary"), 2);
   assert.deepEqual(sortQueue(db), []);
+});
+
+test("confirm all: every payee as filed in one go, the split ones line by line, and undone in one go", () => {
+  const db = fresh();
+  const tangs = text(db, cardText("30.00", "05/11/26", "TANGS AT VIVOCITY")).txnId!;
+  const grab1 = text(db, cardText("12.00", "06/11/26", "GRAB SINGAPORE")).txnId!;
+  const grab2 = text(db, cardText("8.00", "07/11/26", "GRAB SINGAPORE")).txnId!;
+  const fileUnsure = (id: number, cat: string) => db.prepare("update txns set category = ?, category_by = 'claude', guess = ? where id = ?").run(cat, cat, id);
+  fileUnsure(tangs, "discretionary");
+  fileUnsure(grab1, "transport");
+  fileUnsure(grab2, "food");
+  const grab = sortQueue(db).find((g) => g.payee.startsWith("GRAB"))!;
+  assert.equal(grab.guesses.length, 2);
+
+  // What the page sends: one answer for Tangs; Grab, filed two ways, marked mixed and each line kept
+  const n = confirm(db, {
+    payees: [{ key: "TANGS AT VIVOCITY", category: "discretionary" }],
+    charges: [{ id: grab1, category: "transport" }, { id: grab2, category: "food" }],
+    mixed: [grab.key],
+  });
+  assert.equal(n, 3);
+  assert.deepEqual(sortQueue(db), []);
+  assert.deepEqual(txns(db).filter((t) => [tangs, grab1, grab2].includes(t.id)).map((t) => [t.category, t.category_by]), [["discretionary", "eldon"], ["transport", "eldon"], ["food", "eldon"]]);
+  // Tangs is learnt; Grab, mixed, is asked about each time
+  const later = text(db, cardText("9.00", "09/11/26", "TANGS AT VIVOCITY")).txnId!;
+  assert.equal(txns(db).find((t) => t.id === later)!.category, "discretionary");
+
+  // Undo, in one go: back as Claude filed them, Tangs unlearnt and Grab not mixed
+  assert.equal(unsort(db, [tangs, grab1, grab2], ["TANGS AT VIVOCITY"], [grab.key]), 3);
+  assert.deepEqual(sortQueue(db).map((g) => [g.n, g.mixed]).sort(), [[1, false], [2, false]]);
 });
 
 test("opening a database from before: Claude's guesses are filed, unconfirmed", () => {

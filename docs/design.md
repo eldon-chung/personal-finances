@@ -34,16 +34,21 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 
 - **Front page:**
   - The strip of what's left under each cap.
-  - Unconfirmed: what Claude filed unsure, by payee, to confirm.
-  - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month (three versions in round 5, below).
+  - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under. "Confirm all" at the foot keeps the rest as filed.
+  - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month in figures: to date, usual by now, heading for, a day, left. The figures open the category's page at its month chart.
   - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page.
-- **A category's page** (`#markets/food`), like a paper's page for one stock: a quote strip (to date, limit, average, change, high and low), a lead (three versions in round 5), and its payees by month with change and share. From his idea: "clicking on it navigates to a page that is a lot more detailed".
+- **A category's page** (`#markets/food`; `#markets/food/month` opens it at the chart), like a paper's page for one stock. From his idea: "clicking on it navigates to a page that is a lot more detailed".
+  - A quote strip: to date, limit, average, change, high and low.
+  - The tearsheet: the months as columns against the limit and average, red over the limit, with the largest charges beside them.
+  - The month day by day: this month's running total against the last three and the limit, with a table of each one's figure by any day (hover, or tap and drag). Three versions in round 6, below.
+  - Every day: a row for each month, a cell for each day; tap a day for its charges. Three versions in round 6.
+  - Its payees by month, with change and share: "shows where my spending went".
 - **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov").
 - **Statements:** upload UOB's downloads (button or drop), each with a result line, then every statement imported.
 - **Guide:** how to use each page, and how to read it. Explanations live here, not on the pages: "instead of adding more explainers inline on the main site, perhaps have a tab that explains it … not a tutorial but a guide or manual page" (Eldon, 2026-12-02).
   - **How-tos first** (his ask, 2026-12-03: "a 'tutorial' explaining step by step on how to do something, along with screenshots"): confirm what Claude filed, move a charge, add a cash or PayLah payment, set a limit, upload a statement. Each step has a shot of the page at that moment. The shots are the pages' own components, drawn inert on his figures (`web/src/app/HowTo.tsx`), so they never go stale and no image of his data is committed.
   - Each part is a specimen cut from the page beside short numbered notes, like a paper's annotated graphic. The specimens are the pages' own components on his data, so they can't drift from the page: a component puts `<M at="chg"/>` where the Guide may point, and the mark shows only inside a specimen (`web/src/app/marks.tsx`).
-  - Reading parts: the strip, Unconfirmed (with the keys), Limits, Markets, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
+  - Reading parts: the strip, Unconfirmed (with the keys), Limits, Markets, a category's page, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
   - When a page changes, change its Guide part in the same commit.
 
 **Confirming** is keyboard-first, like the media manager's Triage, which he loved:
@@ -52,7 +57,11 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 - 1–7 moves it to a category;
 - m marks a payee mixed;
 - a confirms each line of a mixed payee where it's filed;
-- u undoes, back to where Claude filed it.
+- Enter on a section's head confirms the section;
+- Shift+Enter, or "Confirm all" at the foot, confirms everything left as filed;
+- u undoes, back to where Claude filed it (all of a "Confirm all" at once).
+
+His way through it (2026-12-03): "quickly review all items, fix the ones that need fixing, then hit confirm to batch confirm all the rest." Confirm all sends one request (`POST /api/confirm`); a payee filed in two places is marked mixed and each line kept.
 
 When a payee's lines are filed in more than one place, Enter marks it mixed instead of filing it all one way. On the phone, the answers open under the tapped row as 44px cells.
 
@@ -69,6 +78,22 @@ Three versions of each, on the real page. A proof strip at the foot of the scree
 | Unconfirmed | **By section:** payees grouped by where they're filed; Enter on a section's head confirms all of it | **Lead and briefs:** the biggest payee set large with its charges, a few rows, the rest run in as briefs | **With strips:** a bar under each name for its money, and a strip of when its charges fell |
 | Limits, this month | **Chart:** this month's running total against the last three months and the limit, with even pace dashed; left, a day, and usual by now beside it | **Figures:** to date, usual by now (▲▼), heading for, a day, left | **Split bar:** the bar split by payee, the biggest named, with the limit and pace marks; left and a day |
 | A category's page | **Tearsheet:** the months as columns against the limit and average (red over the limit); the largest charges | **Movers:** the payees that changed it most, last month on the one before, as bars either side of an axis | **Days:** every day of every month as a shaded table, weekends marked, and the average by weekday |
+
+**His picks (2026-12-03):**
+- Unconfirmed: **A**, by section, with a button to confirm all the rest.
+- Limits: **B**, the figures. The chart was "the hardest to read, overlapping text on the months … too hard to see between them", though the lines would be "the most useful to see how the expenditure evolves over the entire month". So the front page keeps the figures and the chart moves to the category's page, "done up properly".
+- The category's page: **A**, the tearsheet, leads. Movers is "a very cool concept" but not helpful here; the weekday averages neither. The payees list stays: "it shows where my spending went". The days table "has great potential", but its shades of brown were hard to tell apart, "even though i REALLY love that aesthetic".
+
+## Round 6 (2026-12-03): the month chart and every day
+
+The unpicked versions are gone. The proof strip now switches the category page's two new parts (`?chart=b&days=c`).
+
+| Part | A | B | C |
+| --- | --- | --- | --- |
+| The month, day by day | **Lines:** each of the last three months drawn its own way (the latest solid, then dashed, then dotted), labelled at its end; the limit as a rule | **Range:** the last three as one shaded range, lowest to highest by each day, and their average dashed | **Side by side:** a small chart for each of the last three, this month drawn over each, on one scale; under each, that month by today against this one |
+| Every day | **Steps:** four clear shades, at round figures from a day's share of the limit (under half of it, under it, under twice it, more), with whole dollars in the cells | **Dots:** a dot per day, its area the money; past twice the top step, full and ringed | **Columns:** a column per day, its height the money; past the top step, full with a red notch |
+
+All of the chart's versions are full width with a scale, and A and B have a table beside them: each line's figure by the day under the cursor (today at first) and for the whole month. Hovering a row picks its line out. On the phone the table sits under the chart, and the lines' ends say only the month.
 
 ## The bot's replies
 

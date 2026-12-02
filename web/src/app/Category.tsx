@@ -1,24 +1,26 @@
 // The Ledger · a category's own page, like a paper's page for one stock: reached from its name in
-// Limits or Markets (#markets/food). Round 5 tries three leads (the proof strip picks): A, the
-// tearsheet, its months as columns against the limit; B, the movers, the payees that changed it
-// most; C, the days, every day of every month as a shaded table. All three list its payees.
+// Limits or Markets (#markets/food), or from Limits' figures, at its month chart
+// (#markets/food/month). Eldon's picks (2026-12-03): the tearsheet leads, its months as columns
+// against the limit, with the largest charges; then the month day by day, every day, and its
+// payees, which "shows where my spending went".
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Ledger } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
-import { today as todayOf } from "../clock.ts";
+import { daysIn } from "../clock.ts";
 import { change, chgClass, code, fig, fullMonths, shownMonths, spentIn } from "./util.ts";
-import { biggest, daily, payees, spentBy } from "./series.ts";
-import { useLook } from "./proof.tsx";
-import { Columns, type Go } from "./Markets.tsx";
-import { useWidth } from "./Limits.tsx";
-import { M } from "./marks.tsx";
+import { biggest, payees, spentBy } from "./series.ts";
+import type { Go } from "./Markets.tsx";
+import { MonthChart } from "./MonthChart.tsx";
+import { Days } from "./Days.tsx";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const weekday = (date: string) => (new Date(date + "T00:00:00Z").getUTCDay() + 6) % 7;
-
-export function Category({ l, cat, go }: { l: Ledger; cat: string; go: Go }) {
-  const look = useLook("page");
+export function Category({ l, cat, at, day, go }: { l: Ledger; cat: string; at?: string; day: number; go: Go }) {
+  // Opened at a part: there, once it's drawn
+  useEffect(() => {
+    if (!at) return;
+    const t = setTimeout(() => document.getElementById(`cat-${at}`)?.scrollIntoView({ block: "start" }), 60);
+    return () => clearTimeout(t);
+  }, [cat, at]);
   const c = l.categories.find((x) => x.key === cat);
   if (!c) return <p className="bs-empty">No such category.</p>;
   const months = shownMonths(l);
@@ -34,7 +36,7 @@ export function Category({ l, cat, go }: { l: Ledger; cat: string; go: Go }) {
   const lo = full.length ? full[vals.indexOf(Math.min(...vals))]! : null;
 
   return (
-    <div className={"bs-cat look-" + look}>
+    <div className="bs-cat">
       <header className="bs-head bs-cat-head">
         <h2>
           <span className="bs-code">{code(cat)}</span> {c.name}
@@ -70,39 +72,15 @@ export function Category({ l, cat, go }: { l: Ledger; cat: string; go: Go }) {
             </b>
           </span>
         ) : null}
-        {look !== "a" ? (
-          <span className="bs-quote-cols">
-            <Columns values={vals} cap={cap} w={120} h={34} />
-          </span>
-        ) : null}
       </div>
 
-      {look === "a" ? (
-        <>
-          <div className="bs-cat-row">
-            <ByMonth l={l} cat={cat} cap={cap} avg={avg} go={go} />
-            <Largest l={l} cat={cat} />
-          </div>
-          <div className="bs-cat-row solo">
-            <Payees l={l} cat={cat} />
-          </div>
-        </>
-      ) : look === "b" ? (
-        <div className="bs-cat-row solo">
-          <Movers l={l} cat={cat} />
-          <Payees l={l} cat={cat} />
-        </div>
-      ) : (
-        <>
-          <div className="bs-cat-row solo">
-            <Days l={l} cat={cat} go={go} />
-          </div>
-          <div className="bs-cat-row">
-            <Payees l={l} cat={cat} />
-            <Weekdays l={l} cat={cat} />
-          </div>
-        </>
-      )}
+      <div className="bs-cat-row">
+        <ByMonth l={l} cat={cat} cap={cap} avg={avg} go={go} />
+        <Largest l={l} cat={cat} />
+      </div>
+      <MonthChart l={l} cat={cat} cap={cap} day={day} />
+      <Days l={l} cat={cat} base={(cap ?? avg) / daysIn(l.thisMonth)} go={go} />
+      <Payees l={l} cat={cat} />
       <p className="bs-cat-foot">
         <a className="bs-link" href={`#register/${last?.month ?? l.thisMonth}/${cat}`}>
           Every charge, in the Register
@@ -112,7 +90,7 @@ export function Category({ l, cat, go }: { l: Ledger; cat: string; go: Go }) {
   );
 }
 
-/* ---------- A: the months as columns ---------- */
+/* ---------- the tearsheet: the months as columns, and the largest charges ---------- */
 
 function ByMonth({ l, cat, cap, avg, go }: { l: Ledger; cat: string; cap: number | null; avg: number; go: Go }) {
   const months = shownMonths(l);
@@ -188,169 +166,7 @@ function Largest({ l, cat }: { l: Ledger; cat: string }) {
   );
 }
 
-/* ---------- B: the payees that moved it ---------- */
-
-function Movers({ l, cat }: { l: Ledger; cat: string }) {
-  const full = fullMonths(l);
-  const [prev, last] = [full.at(-2), full.at(-1)];
-  if (!prev || !last) return null;
-  const rows = payees(l, cat, [prev.month, last.month])
-    .map((r) => ({ ...r, d: r.by[1]! - r.by[0]! }))
-    .filter((r) => Math.abs(r.d) >= 100)
-    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
-  const top = rows.slice(0, 12);
-  const rest = rows.slice(12).reduce((a, r) => a + r.d, 0);
-  const max = Math.max(...top.map((r) => Math.abs(r.d)), 1);
-  const total = spentIn(last, cat) - spentIn(prev, cat);
-  return (
-    <section className="bs-cat-part">
-      <h3 className="bs-sub-head">
-        Movers, {monthName(last.month)} on {monthName(prev.month)}
-        <span className={"num bs-chg " + (total > 0 ? "up" : total < 0 ? "down" : "")}>
-          {" "}
-          {total > 0 ? "▲" : total < 0 ? "▼" : ""}
-          {fig(Math.abs(total))}
-        </span>
-      </h3>
-      <div className="bs-movers">
-        <div className="bs-mv bs-mv-cols" aria-hidden>
-          <span>Payee</span>
-          <span className="r">{monthName(prev.month, true)}</span>
-          <span className="r">{monthName(last.month, true)}</span>
-          <span className="c">Down · Up</span>
-          <span className="r">Chg</span>
-        </div>
-        {top.map((r) => (
-          <div key={r.name} className="bs-mv">
-            <span className="bs-mv-name">
-              {r.name}
-              {r.by[0] === 0 ? <i className="bs-mv-tag"> new</i> : r.by[1] === 0 ? <i className="bs-mv-tag"> none</i> : null}
-            </span>
-            <span className="r num bs-mv-was">{r.by[0] ? fig(r.by[0]) : "–"}</span>
-            <span className="r num">{r.by[1] ? fig(r.by[1]) : "–"}</span>
-            <span className="bs-mv-bars" aria-hidden>
-              <span className="bs-mv-axis" />
-              {r.d < 0 ? <span className="bs-mv-bar down" style={{ right: "50%", width: `${(Math.abs(r.d) / max) * 50}%` }} /> : <span className="bs-mv-bar up" style={{ left: "50%", width: `${(r.d / max) * 50}%` }} />}
-            </span>
-            <span className={"r num bs-chg " + (r.d > 0 ? "up" : "down")}>
-              {r.d > 0 ? "▲" : "▼"}
-              {fig(Math.abs(r.d))}
-            </span>
-          </div>
-        ))}
-        {rows.length > top.length ? (
-          <div className="bs-mv bs-mv-rest">
-            <span className="bs-mv-name">{rows.length - top.length} more</span>
-            <span />
-            <span />
-            <span />
-            <span className={"r num bs-chg " + (rest > 0 ? "up" : "down")}>
-              {rest > 0 ? "▲" : "▼"}
-              {fig(Math.abs(rest))}
-            </span>
-          </div>
-        ) : null}
-        <M at="movers" />
-      </div>
-    </section>
-  );
-}
-
-/* ---------- C: every day, shaded ---------- */
-
-function Days({ l, cat, go }: { l: Ledger; cat: string; go: Go }) {
-  const months = shownMonths(l);
-  const rows = months.map((m) => ({ m: m.month, d: daily(l, m.month, cat) }));
-  const max = Math.max(...rows.flatMap((r) => r.d), 1);
-  const [ref, w] = useWidth<HTMLDivElement>();
-  const figs = w > 900;
-  const today = todayOf();
-  return (
-    <section className="bs-cat-part">
-      <h3 className="bs-sub-head">Every day</h3>
-      <div className="bs-days" ref={ref}>
-        <div className="bs-days-row bs-days-head num" aria-hidden>
-          <span />
-          {Array.from({ length: 31 }, (_, i) => (
-            <span key={i}>{i === 0 || (i + 1) % 5 === 0 ? i + 1 : ""}</span>
-          ))}
-          <span className="r">Total</span>
-        </div>
-        {rows.map((r) => (
-          <div key={r.m} className="bs-days-row">
-            <button className="bs-days-m" onClick={() => go(r.m, cat)}>
-              {monthName(r.m, true)}
-            </button>
-            {Array.from({ length: 31 }, (_, i) => {
-              const v = r.d[i];
-              if (v == null) return <span key={i} className="bs-dcell none" />;
-              const date = `${r.m}-${String(i + 1).padStart(2, "0")}`;
-              const k = v > 0 ? 10 + 82 * Math.sqrt(v / max) : 0;
-              const we = weekday(date) >= 5;
-              const future = date > today;
-              return (
-                <span
-                  key={i}
-                  className={"bs-dcell" + (we ? " we" : "") + (k > 52 ? " dark" : "") + (future ? " future" : "")}
-                  style={k ? { background: `color-mix(in oklch, var(--ink) ${k}%, var(--paper))` } : undefined}
-                  title={`${dayDate(date)}: ${fig(v, true)}`}
-                >
-                  {figs && v >= 100 ? <span className="num">{fig(v)}</span> : null}
-                </span>
-              );
-            })}
-            <span className="r num bs-days-total">{fig(r.d.reduce((a, x) => a + x, 0))}</span>
-          </div>
-        ))}
-        <M at="days" />
-      </div>
-      <p className="bs-days-key num" aria-hidden>
-        <span className="bs-dcell we" /> Sat, Sun
-        <span className="bs-days-scale">
-          <span style={{ background: "color-mix(in oklch, var(--ink) 10%, var(--paper))" }} />
-          <span style={{ background: "color-mix(in oklch, var(--ink) 40%, var(--paper))" }} />
-          <span style={{ background: "color-mix(in oklch, var(--ink) 70%, var(--paper))" }} />
-          <span style={{ background: "color-mix(in oklch, var(--ink) 92%, var(--paper))" }} />
-          up to {fig(max)} a day
-        </span>
-      </p>
-    </section>
-  );
-}
-
-function Weekdays({ l, cat }: { l: Ledger; cat: string }) {
-  const full = fullMonths(l);
-  const sums = new Array(7).fill(0), counts = new Array(7).fill(0);
-  for (const m of full) {
-    const d = daily(l, m.month, cat);
-    d.forEach((v, i) => {
-      const wd = weekday(`${m.month}-${String(i + 1).padStart(2, "0")}`);
-      sums[wd] += v;
-      counts[wd]++;
-    });
-  }
-  const avgs = sums.map((s, i) => (counts[i] ? s / counts[i] : 0));
-  const max = Math.max(...avgs, 1);
-  return (
-    <section className="bs-cat-part">
-      <h3 className="bs-sub-head">By day of the week, on average</h3>
-      <div className="bs-wk">
-        {avgs.map((v, i) => (
-          <div key={i} className={"bs-wk-col" + (i >= 5 ? " we" : "")}>
-            <span className="bs-wk-plot">
-              <span className="bs-wk-bar" style={{ height: `${(v / max) * 100}%` }}>
-                <span className="num">{fig(v)}</span>
-              </span>
-            </span>
-            <span className="bs-wk-name">{WEEKDAYS[i]}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ---------- its payees, in all three ---------- */
+/* ---------- its payees ---------- */
 
 function Payees({ l, cat }: { l: Ledger; cat: string }) {
   const [all, setAll] = useState(false);

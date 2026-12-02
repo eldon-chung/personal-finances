@@ -202,10 +202,11 @@ Read from scrambled copies only (see "How the parsers get built").
   - the Register: every charge in a month, and where it came from;
   - Statements: uploading UOB's downloads, and every statement imported.
 - **Confirming:** one answer per payee confirms or moves all its charges, where it's filed first. Claude's guess is kept on each charge it was unsure of (since 2026-12-03 it's also where the charge is filed).
+- **Confirm all** (his ask, 2026-12-03): he looks down the list, moves what's wrong, then confirms the rest as filed in one go.
 - **Mixed payees:** a payee that's more than one thing is marked mixed, and its charges are sorted one by one. Grab is the case in point: 73 charges, rides and food.
 - **Payments can be added on the page,** as well as on the bot (he asked, 2026-12-01).
 - **Statements' PDFs are kept on his server,** so each charge links to the page of the statement it's on (his idea, 2026-12-01). They still never leave his servers.
-- **A category has a page of its own** (his idea, 2026-12-03): opened from its name or its trend, with much more detail than the front page.
+- **A category has a page of its own** (his idea, 2026-12-03): opened from its name or its trend, with much more detail than the front page. It leads with its months against the limit, then the month day by day (the chart he wants to see how spending "evolves over the entire month"), every day, and where the money went by payee.
 - **The Guide has how-tos,** step by step with shots of the page (he asked, 2026-12-03).
 
 **The bot's replies are printed slips** (picked 2026-12-01, from B):

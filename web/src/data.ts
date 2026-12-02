@@ -36,6 +36,13 @@ export interface Txn {
 }
 
 /** Filed by Claude without being sure, and not confirmed yet. It counts where it's filed. */
+/** Several answers at once: what "Confirm all" sends. */
+export interface Confirm {
+  payees: { key: string; category: string }[];
+  charges: { id: number; category: string }[];
+  mixed: string[];
+}
+
 export const unconfirmed = (t: Pick<Txn, "category_by" | "guess">) => t.category_by === "claude" && t.guess != null;
 
 /** Still to look at: filed unconfirmed, or with no category at all (when Claude couldn't help). */
@@ -289,12 +296,34 @@ export function useLedger() {
     [setCategoryOf, write],
   );
 
-  /** Undo: back where Claude filed them, unconfirmed. With the payee's key, his answer for the payee is taken back too. */
+  /** Several answers at once ("Confirm all"): payees with one answer each, single charges, and payees marked mixed first. */
+  const confirm = useCallback(
+    (c: Confirm) => {
+      const to = new Map<number, string>();
+      for (const p of c.payees)
+        for (const ch of payees.find((x) => x.key === p.key)?.charges ?? []) {
+          const t = byId.get(ch.id);
+          if (!t || toConfirm(t)) to.set(ch.id, p.category);
+        }
+      for (const x of c.charges) to.set(x.id, x.category);
+      setTxns((ts) => ts && ts.map((t) => (to.has(t.id) ? { ...t, category: to.get(t.id)!, category_by: "eldon" as const } : t)));
+      setMixedKeys((m) => ({ ...m, ...Object.fromEntries(c.mixed.map((k) => [k, true])), ...Object.fromEntries(c.payees.map((p) => [p.key, false])) }));
+      write(() => send("POST", "/api/confirm", c));
+      return to.size;
+    },
+    [payees, byId, write],
+  );
+
+  /**
+   * Undo: back where Claude filed them, unconfirmed. With payees' keys, his answers for them are
+   * taken back too; unmix, payees that what's undone had marked mixed.
+   */
   const unsort = useCallback(
-    (ids: number[], key?: string) => {
+    (ids: number[], keys: string | string[] = [], unmix: string[] = []) => {
       const s = new Set(ids);
       setTxns((ts) => ts && ts.map((t) => (s.has(t.id) ? { ...t, category: t.guess, category_by: t.guess ? ("claude" as const) : null } : t)));
-      write(() => send("POST", "/api/unsort", { ids, key }));
+      if (unmix.length) setMixedKeys((m) => ({ ...m, ...Object.fromEntries(unmix.map((k) => [k, false])) }));
+      write(() => send("POST", "/api/unsort", { ids, keys: typeof keys === "string" ? [keys] : keys, unmix }));
     },
     [write],
   );
@@ -419,6 +448,7 @@ export function useLedger() {
     suggestedCap,
     sortPayee,
     sortCharge,
+    confirm,
     unsort,
     setMixed,
     setCap,

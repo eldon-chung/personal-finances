@@ -123,7 +123,7 @@ export function App({ ledger: l }: { ledger: Ledger }) {
           </div>
         </div>
       ) : tab === "category" ? (
-        <Category l={l} cat={route.cat} go={toRegister} />
+        <Category l={l} cat={route.cat} at={route.at} day={day} go={toRegister} />
       ) : tab === "register" ? (
         <Register l={l} month={route.month ?? defaultMonth(l)} cat={route.cat} go={toRegister} addFocus={addFocus} />
       ) : tab === "statements" ? (

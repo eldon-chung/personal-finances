@@ -150,6 +150,8 @@ export function openDb(path: string): Db {
 
 /** Runs fn in a transaction. */
 export function tx<T>(db: Db, fn: () => T): T {
+  // Inside another: part of it
+  if (db.isTransaction) return fn();
   db.exec("begin");
   try {
     const r = fn();

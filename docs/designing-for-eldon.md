@@ -52,6 +52,9 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
 - **For screens of figures, readability decides.** On the finance screen (2026-12-01) he picked the plainest of four directions, a newspaper's markets pages, over three he called "really fun and cool", because "the stats display best" there. He also asked for trends.
   - A figure must answer a question. A bar of spent against a limit "only provide[s] the barest of info", and a sparkline the same; he wants a click through to the detail (finances, 2026-12-03).
   - Colour for direction lands: red for up, blue for down, "a very very nice touch".
+  - A chart that needs room gets a page, and the summary page keeps the figures (finances, 2026-12-03: a small chart of a month's spending "was the hardest to read").
+  - Shades of one hue alone don't read for him, though he loves the look. Give them clear steps at round figures, or a size or height, and the figure on tap.
+- **For lists he works through, he reviews, fixes what's wrong, then wants one button for the rest** (finances, 2026-12-03). Give it, with undo for all of it at once.
 - **A state shown only by its material needs a label the first time.** He loved the ledger's look, but couldn't tell pencil (Claude's guess), ink (confirmed) and a red strike-through (taken back) apart, or what "as pencilled" meant.
 - **Legibility wins over effect.** He rejected:
   - a shadow that "ends up obscuring text";

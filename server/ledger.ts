@@ -488,6 +488,26 @@ export function sortPayee(db: Db, key: string, category: string): number {
   });
 }
 
+export interface Confirm {
+  /** One answer for each of these payees */
+  payees: { key: string; category: string }[];
+  /** Single charges, from mixed payees */
+  charges: { id: number; category: string }[];
+  /** Payees to mark mixed first (Claude filed their charges in more than one place) */
+  mixed: string[];
+}
+
+/** Several answers at once, his "Confirm all", in one go. Returns how many charges changed. */
+export function confirm(db: Db, c: Confirm): number {
+  return tx(db, () => {
+    for (const k of c.mixed) setMixed(db, k, true);
+    let n = 0;
+    for (const p of c.payees) n += sortPayee(db, p.key, p.category);
+    for (const x of c.charges) n += Number(db.prepare("update txns set category = ?, category_by = 'eldon' where id = ? and kind in ('spend', 'refund')").run(x.category, x.id).changes);
+    return n;
+  });
+}
+
 /** Marks a payee as more than one thing (or not). A mixed payee has no rule: each charge is asked about. */
 export function setMixed(db: Db, key: string, mixed: boolean) {
   tx(db, () => {
@@ -594,16 +614,18 @@ export function sortQueue(db: Db): SortPayee[] {
 
 /**
  * Undo: charges back to where Claude filed them, unconfirmed (or to unsorted, when it had no
- * guess). With the payee's key, his answer for the payee is taken back too.
+ * guess). With payees' keys, his answers for them are taken back too; unmix: payees marked mixed
+ * by what's undone.
  */
-export function unsort(db: Db, ids: number[], key?: string): number {
+export function unsort(db: Db, ids: number[], keys: string | string[] = [], unmix: string[] = []): number {
   return tx(db, () => {
     let n = 0;
     for (const id of ids)
       n += Number(
         db.prepare("update txns set category = guess, category_by = case when guess is null then null else 'claude' end where id = ? and kind in ('spend', 'refund')").run(id).changes,
       );
-    if (key) db.prepare("delete from payee_rules where payee_key = ? and by = 'eldon'").run(key);
+    for (const key of typeof keys === "string" ? [keys] : keys) db.prepare("delete from payee_rules where payee_key = ? and by = 'eldon'").run(key);
+    for (const key of unmix) setMixed(db, key, false);
     return n;
   });
 }

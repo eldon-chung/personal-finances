@@ -1,13 +1,13 @@
-// Round 5's directions on the real page, for Eldon to compare: a printer's proof strip at the foot
-// of the screen picks the version of each part. Kept in the URL (?limits=b) and remembered here.
-// Scaffolding: it goes once he's picked.
+// Directions on the real page, for Eldon to compare: a printer's proof strip at the foot of the
+// screen picks the version of each part. Kept in the URL (?chart=b) and remembered here.
+// Scaffolding: it goes once he's picked. Round 6 (2026-12-03): a category page's month chart and
+// its every-day table.
 
 import { createContext, useContext, useState } from "react";
 
 export const PARTS = {
-  listing: { name: "Unconfirmed", looks: { a: "By section", b: "Lead and briefs", c: "With strips" } },
-  limits: { name: "Limits", looks: { a: "Chart", b: "Figures", c: "Split bar" } },
-  page: { name: "Category page", looks: { a: "Tearsheet", b: "Movers", c: "Days" } },
+  chart: { name: "Month chart", looks: { a: "Lines", b: "Range", c: "Side by side" } },
+  days: { name: "Every day", looks: { a: "Steps", b: "Dots", c: "Columns" } },
 } as const;
 
 export type Part = keyof typeof PARTS;
@@ -15,7 +15,7 @@ export type Look = "a" | "b" | "c";
 export type Looks = Record<Part, Look>;
 
 const KEY = "ledger-proof";
-const FIRST: Looks = { listing: "a", limits: "a", page: "a" };
+const FIRST: Looks = { chart: "a", days: "a" };
 
 function initial(): Looks {
   let saved: Partial<Looks> = {};

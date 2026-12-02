@@ -105,7 +105,15 @@ export function HowTos({ l, today }: { l: Ledger; today: string }) {
             {listRow(one, "bs-struck")}
             {two ? listRow(two, "on") : null}
           </Step>
-          <Step n={4} text="Changed your mind? u, or Undo.">
+          <Step n={4} text="Looked through them all, and moved what was wrong? Confirm all, at the foot of the list (or ⇧↵), keeps the rest where they're filed.">
+            <div className="bs-all">
+              <span className="bs-all-btn">
+                <kbd>⇧↵</kbd>
+                Confirm all {l.queue.reduce((a, p) => a + p.n, 0)} as filed
+              </span>
+            </div>
+          </Step>
+          <Step n={5} text="Changed your mind? u, or Undo, takes back the last, all of it at once.">
             <div className="bs-last">
               <span className="bs-last-text">
                 {one.name} → {nameOf(filedOf(one))} ({one.n})
