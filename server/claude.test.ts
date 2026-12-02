@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
-import { importStatement, setCategory, type Txn } from "./ledger.ts";
+import { importStatement, setCategory, sortQueue, type Txn } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { BANK, CARD } from "./parse/fixtures.ts";
 
-test("Claude's sure answers are set, unsure ones are left for Eldon, and digits never leave", async () => {
+test("Claude's sure answers are set, unsure ones are filed unconfirmed, and digits never leave", async () => {
   const db = openDb(":memory:");
   importStatement(db, parseUobStatement(CARD));
   importStatement(db, parseUobStatement(BANK));
@@ -37,8 +37,11 @@ test("Claude's sure answers are set, unsure ones are left for Eldon, and digits 
 
   const kopi = all().find((t) => t.payee.startsWith("KOPI"))!;
   assert.deepEqual([kopi.category, kopi.category_by], ["food", "claude"]);
+  // Unsure: filed under the guess, so it counts, and listed for him to confirm
   const shop = all().find((t) => t.payee.startsWith("TEST GROCER"))!;
-  assert.deepEqual([shop.category, shop.guess], [null, "discretionary"]);
+  assert.deepEqual([shop.category, shop.category_by, shop.guess], ["discretionary", "claude", "discretionary"]);
+  assert.ok(sortQueue(db).some((p) => p.charges.some((c) => c.id === shop.id)));
+  assert.ok(!sortQueue(db).some((p) => p.charges.some((c) => c.id === kopi.id)));
   assert.ok(guesses.some((g) => g.id === shop.id && !g.sure && g.category === "discretionary"));
   assert.ok(!guesses.some((g) => g.id === 9999));
 });

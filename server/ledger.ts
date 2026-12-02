@@ -34,7 +34,7 @@ export interface Txn {
   category_by: "rule" | "claude" | "eldon" | null;
   status: "pending" | "posted" | "logged";
   note: string | null;
-  /** Claude's best guess, when it wasn't sure enough to set the category */
+  /** Claude's guess, when it wasn't sure: the charge is filed under it, unconfirmed, until Eldon answers */
   guess: string | null;
 }
 
@@ -428,6 +428,12 @@ export function logEntry(db: Db, e: Entry): number {
 
 /* ---------- categories ---------- */
 
+/**
+ * A charge Claude filed without being sure, that Eldon hasn't confirmed: it counts in its category,
+ * and is listed for him. (SQL, on txns.)
+ */
+export const UNCONFIRMED = "(category_by = 'claude' and guess is not null)";
+
 /** Whether a payee is more than one thing (Grab: rides and food), so its charges are sorted one by one. */
 export function isMixed(db: Db, key: string): boolean {
   return !!key && !!db.prepare("select 1 from payee_mixed where payee_key = ?").get(key);
@@ -449,8 +455,10 @@ export function setCategory(db: Db, txnId: number, category: string, by: "claude
     const rule = db.prepare("select by from payee_rules where payee_key = ?").get(key) as { by: string } | undefined;
     if (by === "claude" && rule?.by === "eldon") return 1;
     db.prepare("insert into payee_rules (payee_key, category, by) values (?, ?, ?) on conflict (payee_key) do update set category = excluded.category, by = excluded.by, at = datetime('now')").run(key, category, by);
-    // Others from the same payee that nobody chose by hand
-    const others = db.prepare("select id, payee from txns where id != ? and kind in ('spend', 'refund') and (category_by is null or category_by = 'rule')").all(txnId) as { id: number; payee: string }[];
+    // Others from the same payee that nobody chose by hand: unsorted, set by the rule, or filed unconfirmed
+    const others = db
+      .prepare(`select id, payee from txns where id != ? and kind in ('spend', 'refund') and (category_by is null or category_by = 'rule' or ${UNCONFIRMED})`)
+      .all(txnId) as { id: number; payee: string }[];
     let n = 1;
     for (const o of others)
       if (payeeKey(o.payee) === key) {
@@ -551,13 +559,13 @@ export interface SortPayee {
   charges: SortCharge[];
 }
 
-/** Spending with no category, by payee: the most charges first, then the most money. */
+/** Spending to confirm (filed unconfirmed, or with no category), by payee: the most charges first, then the most money. */
 export function sortQueue(db: Db): SortPayee[] {
   const rows = db
     .prepare(
       `select t.id, t.date, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.guess, a.kind as account
        from txns t join accounts a on a.id = t.account_id
-       where t.kind in ('spend', 'refund') and t.category is null order by t.date, t.id`,
+       where t.kind in ('spend', 'refund') and (t.category is null or (t.category_by = 'claude' and t.guess is not null)) order by t.date, t.id`,
     )
     .all() as unknown as (SortCharge & { payee: string })[];
   const groups = new Map<string, SortPayee>();
@@ -584,11 +592,17 @@ export function sortQueue(db: Db): SortPayee[] {
   return out.sort((a, b) => b.n - a.n || b.total - a.total);
 }
 
-/** Undo: charges back to unsorted. With the payee's key, his answer for the payee is taken back too. */
+/**
+ * Undo: charges back to where Claude filed them, unconfirmed (or to unsorted, when it had no
+ * guess). With the payee's key, his answer for the payee is taken back too.
+ */
 export function unsort(db: Db, ids: number[], key?: string): number {
   return tx(db, () => {
     let n = 0;
-    for (const id of ids) n += Number(db.prepare("update txns set category = null, category_by = null where id = ? and kind in ('spend', 'refund')").run(id).changes);
+    for (const id of ids)
+      n += Number(
+        db.prepare("update txns set category = guess, category_by = case when guess is null then null else 'claude' end where id = ? and kind in ('spend', 'refund')").run(id).changes,
+      );
     if (key) db.prepare("delete from payee_rules where payee_key = ? and by = 'eldon'").run(key);
     return n;
   });

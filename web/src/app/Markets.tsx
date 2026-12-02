@@ -1,35 +1,29 @@
 // The Ledger · Markets: spending by month and category, listed like stocks. A figure opens that
-// month's charges in the Register.
+// month's charges in the Register; a category's name, or its columns, open its own page.
 
 import type { Ledger, Month } from "../data.ts";
 import { monthName } from "../format.ts";
-import { capped, change, code, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
+import { capped, change, chgClass, code, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
 import { M } from "./marks.tsx";
 
-function Spark({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
-  const w = 64, h = 18, max = Math.max(...values, 1);
-  const pts = values.map((v, i) => [(i / (values.length - 1)) * (w - 4) + 2, h - 2 - (v / max) * (h - 4)] as const);
-  const last = pts.at(-1)!;
+/** The full months as small columns, the last one inked, with the limit as a hairline. */
+export function Columns({ values, cap, w = 64, h = 22 }: { values: number[]; cap?: number | null; w?: number; h?: number }) {
+  if (!values.length) return null;
+  const max = Math.max(...values, cap ?? 0, 1);
+  const gap = 2, bw = (w - gap * (values.length - 1)) / values.length;
   return (
-    <svg className="bs-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
-      <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" />
-      <circle cx={last[0]} cy={last[1]} r={2} />
+    <svg className="bs-cols" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
+      {values.map((v, i) => {
+        const bh = Math.max(v > 0 ? 1 : 0, (v / max) * (h - 1));
+        return <rect key={i} className={i === values.length - 1 ? "last" : ""} x={i * (bw + gap)} y={h - bh} width={bw} height={bh} />;
+      })}
+      {cap ? <line x1={0} x2={w} y1={h - (cap / max) * (h - 1)} y2={h - (cap / max) * (h - 1)} /> : null}
     </svg>
   );
 }
 
 /** Opens the Register at a month, and a category ("unsorted" for what isn't sorted). */
 export type Go = (month: string, cat: string | null) => void;
-
-/** "+ unsorted, Claude's guess": the key to the small italic figures, shown while there are any. It opens the Guide. */
-export function WaitKey({ className = "" }: { className?: string }) {
-  return (
-    <a className={"bs-key " + className} href="#guide/markets">
-      <span className="bs-key-plus">+</span> unsorted, Claude's guess
-    </a>
-  );
-}
 
 /** only: some categories, for the Guide's specimen. */
 export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] }) {
@@ -41,61 +35,52 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
     const xs = full.slice(-3);
     return xs.length ? xs.reduce((a, m) => a + spentIn(m, cat), 0) / xs.length : 0;
   };
-  const avgWait = (cat: string) => {
-    const xs = full.slice(-3);
-    return xs.length ? xs.reduce((a, m) => a + (m.waiting[cat] ?? 0), 0) / xs.length : 0;
-  };
   // On a phone only the last two full months and this one fit.
   const old = (i: number) => i < months.length - 3;
 
-  const anyWaiting = months.some((m) => Object.values(m.waiting).some((w) => w > 0));
   const cell = (m: Month, i: number, cat: string, marked: boolean) => {
     const v = spentIn(m, cat);
-    const w = m.waiting[cat] ?? 0;
     return (
       <td key={m.month} className={"num" + (old(i) ? " old" : "") + (m.month === l.thisMonth ? " now" : "")}>
         <button className="bs-cell" onClick={() => go(m.month, cat)}>
           {v ? fig(v) : "–"}
           <M at="fig" when={marked && m === prev} />
-          {w > 0 ? (
-            <span className="bs-wait">
-              +{fig(w)}
-              <M at="wait" when={marked && m === last} />
-            </span>
-          ) : null}
         </button>
       </td>
     );
   };
 
-  const row = (c: { key: string; name: string }, quiet: boolean) => {
+  const row = (c: { key: string; name: string; capped: boolean }, quiet: boolean) => {
     const marked = !quiet;
     const ch = prev && last ? change(spentIn(prev, c.key), spentIn(last, c.key)) : null;
-    // While much of either month is unsorted, the change is provisional: set quietly, not in red or blue.
-    const shaky = (m: Month) => (m.waiting[c.key] ?? 0) > 0.25 * Math.max(spentIn(m, c.key), 1);
-    const prov = !!(prev && last && (shaky(prev) || shaky(last)));
     return (
       <tr key={c.key} className={quiet ? "quiet" : ""}>
         <th scope="row">
-          <span className="bs-code">{code(c.key)}</span> {c.name}
+          <a href={`#markets/${c.key}`} className="bs-catlink">
+            <span className="bs-code">{code(c.key)}</span> {c.name}
+          </a>
+          <M at="name" when={marked} />
         </th>
         {months.map((m, i) => cell(m, i, c.key, marked))}
-        <td className={"num bs-chg " + (ch ? (prov ? "prov" : ch.up ? "up" : "down") : "")} title={prov && ch ? "Provisional: much is unsorted" : undefined}>
+        <td className={"num bs-chg " + chgClass(ch)}>
           {ch?.text ?? ""}
           <M at="chg" when={marked} />
         </td>
         <td className="num bs-avg">
           {fig(avgOf(c.key))}
           <M at="avg" when={marked} />
-          {avgWait(c.key) >= 50 ? <span className="bs-wait">+{fig(avgWait(c.key))}</span> : null}
         </td>
         <td className="bs-trend">
-          <Spark values={full.map((m) => spentIn(m, c.key))} />
+          <a href={`#markets/${c.key}`} aria-label={`${c.name}, by month`}>
+            <Columns values={full.map((m) => spentIn(m, c.key))} cap={c.capped ? l.caps[c.key] : null} />
+          </a>
           <M at="trend" when={marked} />
         </td>
       </tr>
     );
   };
+  const anyUnsorted = months.some((m) => m.unsorted.n > 0);
+  const totalChg = prev && last ? change(prev.total, last.total) : null;
 
   return (
     <section className="bs-markets" id="markets">
@@ -106,7 +91,7 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
       <table className="bs-table">
         <thead>
           <tr>
-            <th className="bs-keycell">{anyWaiting ? <WaitKey /> : null}</th>
+            <th />
             {months.map((m, i) => (
               <th key={m.month} scope="col" className={"num" + (old(i) ? " old" : "")}>
                 <button className="bs-colhead" onClick={() => go(m.month, null)}>
@@ -141,21 +126,23 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
           {tracked(l.categories).filter(shows).map((c) => row(c, true))}
         </tbody>
         <tbody>
-          <tr className="bs-unsorted">
-            <th scope="row">
-              <span className="bs-code">—</span> Unsorted
-              <M at="unsorted" />
-            </th>
-            {months.map((m, i) => (
-              <td key={m.month} className={"num" + (old(i) ? " old" : "")}>
-                <button className="bs-cell" onClick={() => go(m.month, "unsorted")}>
-                  {m.unsorted.spent ? fig(m.unsorted.spent) : "–"}
-                  {m.unsorted.n ? <span className="bs-count">{m.unsorted.n} lines</span> : null}
-                </button>
-              </td>
-            ))}
-            <td colSpan={3} />
-          </tr>
+          {anyUnsorted ? (
+            <tr className="bs-unsorted">
+              <th scope="row">
+                <span className="bs-code">—</span> Unsorted
+                <M at="unsorted" />
+              </th>
+              {months.map((m, i) => (
+                <td key={m.month} className={"num" + (old(i) ? " old" : "")}>
+                  <button className="bs-cell" onClick={() => go(m.month, "unsorted")}>
+                    {m.unsorted.spent ? fig(m.unsorted.spent) : "–"}
+                    {m.unsorted.n ? <span className="bs-count">{m.unsorted.n} lines</span> : null}
+                  </button>
+                </td>
+              ))}
+              <td colSpan={3} />
+            </tr>
+          ) : null}
           <tr className="bs-total">
             <th scope="row">
               All spending
@@ -166,12 +153,10 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
                 {fig(m.total)}
               </td>
             ))}
-            <td className={"num bs-chg " + (() => { const c = prev && last ? change(prev.total, last.total) : null; const prov = !!(prev && last && (prev.unsorted.spent > 0.25 * prev.total || last.unsorted.spent > 0.25 * last.total)); return c ? (prov ? "prov" : c.up ? "up" : "down") : ""; })()}>
-              {prev && last ? (change(prev.total, last.total)?.text ?? "") : ""}
-            </td>
+            <td className={"num bs-chg " + chgClass(totalChg)}>{totalChg?.text ?? ""}</td>
             <td className="num bs-avg">{fig(full.slice(-3).reduce((a, m) => a + m.total, 0) / Math.max(1, full.slice(-3).length))}</td>
             <td className="bs-trend">
-              <Spark values={full.map((m) => m.total)} />
+              <Columns values={full.map((m) => m.total)} />
             </td>
           </tr>
         </tbody>

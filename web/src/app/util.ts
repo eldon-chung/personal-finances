@@ -11,13 +11,16 @@ export const code = (key: string) => CODES[key] ?? key.slice(0, 4).toUpperCase()
 export const fig = (cents: number, withCents = false) =>
   (Math.abs(cents) / 100).toLocaleString("en-SG", withCents ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
 
-/** Change from a to b as "▲12.3%" / "▼4.0%"; null when there's nothing to compare. */
-export function change(a: number, b: number): { up: boolean; text: string } | null {
+/** Change from a to b as "▲12.3%" / "▼4.0%"; null when there's nothing to compare. No change is in neither colour. */
+export function change(a: number, b: number): { up: boolean; flat: boolean; text: string } | null {
   if (a <= 0 || b < 0) return null;
   const p = ((b - a) / a) * 100;
-  if (Math.abs(p) < 0.05) return { up: false, text: "0.0%" };
-  return { up: p > 0, text: `${p > 0 ? "▲" : "▼"}${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%` };
+  if (Math.abs(p) < 0.05) return { up: false, flat: true, text: "0.0%" };
+  return { up: p > 0, flat: false, text: `${p > 0 ? "▲" : "▼"}${Math.abs(p) >= 100 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%` };
 }
+
+/** The class a change is set in: up in red, down in blue, no change in neither. */
+export const chgClass = (c: { up: boolean; flat: boolean } | null) => (!c || c.flat ? "" : c.up ? "up" : "down");
 
 /** The months the tables show, oldest first: the full months, then this one. */
 export function shownMonths(l: Ledger): Month[] {
@@ -49,11 +52,20 @@ export const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(p
 
 /* ---------- pages ---------- */
 
-/** The pages, in the URL's hash: "" (the front page, or one of its sections), "#register/2026-11/food", "#statements", "#guide/markets". */
-export type Route = { tab: "front"; at?: string } | { tab: "register"; month: string | null; cat: string | null } | { tab: "statements" } | { tab: "guide"; at?: string };
+/**
+ * The pages, in the URL's hash: "" (the front page, or one of its sections), "#markets/food" (a
+ * category's own page), "#register/2026-11/food", "#statements", "#guide/markets".
+ */
+export type Route =
+  | { tab: "front"; at?: string }
+  | { tab: "category"; cat: string }
+  | { tab: "register"; month: string | null; cat: string | null }
+  | { tab: "statements" }
+  | { tab: "guide"; at?: string };
 
 export function readRoute(hash: string): Route {
   const [tab, month, cat] = hash.replace(/^#/, "").split("/");
+  if (tab === "markets" && month) return { tab: "category", cat: decodeURIComponent(month) };
   if (tab === "register") return { tab, month: month && /^\d{4}-\d{2}$/.test(month) ? month : null, cat: cat ? decodeURIComponent(cat) : null };
   if (tab === "statements") return { tab };
   if (tab === "guide") return { tab, at: month || undefined };
@@ -61,6 +73,7 @@ export function readRoute(hash: string): Route {
 }
 
 export function routeHash(r: Route): string {
+  if (r.tab === "category") return `#markets/${encodeURIComponent(r.cat)}`;
   if (r.tab === "register") return "#register" + (r.month ? `/${r.month}${r.cat ? `/${encodeURIComponent(r.cat)}` : ""}` : "");
   if (r.tab === "statements") return "#statements";
   if (r.tab === "guide") return "#guide" + (r.at ? `/${r.at}` : "");

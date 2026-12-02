@@ -40,20 +40,20 @@ export function Result({ u }: { u: Upload }) {
       </span>
       {r.sorted || r.unsure ? (
         <span className="bs-up-claude num">
-          Claude sorted {r.sorted}
+          {r.sorted + r.unsure} filed
           <M at="sorted" />
           {r.unsure ? (
             <>
               {" "}
-              · unsure of{" "}
+              ·{" "}
               <a href="#listing" className="bs-link">
-                {r.unsure} to sort
+                {r.unsure} to confirm
               </a>
             </>
           ) : null}
         </span>
       ) : null}
-      {r.claude ? <span className="bs-up-claude bad">Claude: {r.claude}</span> : null}
+      {r.claude ? <span className="bs-up-claude bad">Not filed: {r.claude}</span> : null}
     </div>
   );
 }

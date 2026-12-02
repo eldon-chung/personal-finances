@@ -175,7 +175,9 @@ export class Bot {
       t = this.txn(txnId);
     }
     const c = this.slipCharge(t);
-    if (!t.category) return this.send(askSlip(c, this.catName(guess ?? t.guess)), this.categoryButtons(txnId, guess ?? t.guess ?? undefined, logged), replyTo);
+    // Claude unsure: the charge is filed under its guess and counts, but he's asked all the same.
+    const unsure = !t.category || (t.category_by === "claude" && t.guess != null);
+    if (unsure) return this.send(askSlip(c, this.catName(t.guess ?? guess)), this.categoryButtons(txnId, t.guess ?? guess ?? undefined, logged), replyTo);
     const s = monthSpending(this.db, t.date.slice(0, 7)).find((x) => x.category === t.category)!;
     return this.send(chargeSlip(c, s), this.afterButtons(txnId, logged), replyTo);
   }

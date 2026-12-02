@@ -1,13 +1,17 @@
-// The Ledger · Guide: how to read each page, on his own figures. Each part is a specimen cut from
-// the page (the page's own components, with numbered marks) beside short notes. Explanations
-// live here rather than on the pages (Eldon, 2026-12-02).
+// The Ledger · Guide: how-tos, step by step with shots of the page (2026-12-03), then how to read
+// each page, on his own figures. Each part is a specimen cut from the page (the page's own
+// components, with numbered marks) beside short notes. Explanations live here rather than on the
+// pages (Eldon, 2026-12-02), Claude's filing among them.
 
 import type { ReactNode } from "react";
 import type { Ledger, Txn } from "../data.ts";
+import { unconfirmed } from "../data.ts";
+import { HOWTOS, HowTos } from "./HowTo.tsx";
+import { useLook } from "./proof.tsx";
 import { askSlip, chargeSlip, leftView } from "../../../server/bot-text.ts";
 import { dayDate } from "../format.ts";
 import { Ticker } from "./Ticker.tsx";
-import { Choices, span } from "./Listing.tsx";
+import { Choices, filedOf, span } from "./Listing.tsx";
 import { Limits } from "./Limits.tsx";
 import { Markets } from "./Markets.tsx";
 import { Row } from "./Register.tsx";
@@ -17,7 +21,7 @@ import { capped, dayOf, fig, readDay, readLine, shownMonths, tracked } from "./u
 
 const PARTS: [string, string][] = [
   ["strip", "The strip"],
-  ["listing", "Awaiting listing"],
+  ["listing", "Unconfirmed"],
   ["limits", "Limits"],
   ["markets", "Markets"],
   ["register", "Register"],
@@ -81,8 +85,11 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
   const waiting = l.queue.reduce((a, p) => a + p.n, 0);
   const lead = capped(cats)[0];
   const others = tracked(cats);
+  const limitsLook = useLook("limits");
+  const listingLook = useLook("listing");
+  const anyUnsorted = l.months.some((m) => m.unsorted.n > 0);
 
-  // Awaiting listing: a payee with one guess, and one whose guesses split, shown as mixed
+  // Unconfirmed: a payee filed in one place, and one whose guesses split, shown as mixed
   const one = l.queue.find((p) => !p.mixed && p.guesses.length === 1 && p.n > 1) ?? l.queue.find((p) => !p.mixed);
   const split = l.queue.find((p) => p !== one && (p.mixed || p.guesses.length > 1));
 
@@ -97,7 +104,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
   };
   const download = (t: Txn) => t.sources.some((s) => s.source.endsWith("-download"));
   const fromStatement = pick((t) => !!t.category && t.status === "posted" && t.sources.some((s) => s.page != null)) ?? pick((t) => !!t.category && t.status === "posted" && download(t));
-  const guessed = pick((t) => !t.category && !!t.guess && t.status !== "pending") ?? pick((t) => !t.category && !!t.guess);
+  const guessed = pick((t) => unconfirmed(t) && t.status !== "pending") ?? pick((t) => unconfirmed(t));
   const pending = pick((t) => t.status === "pending" && t !== guessed);
   const refund = pick((t) => t.amount != null && t.amount > 0 && !!t.category) ?? pick((t) => t.amount != null && t.amount > 0);
   const logged: Txn = pick((t) => t.status === "logged") ?? {
@@ -143,15 +150,28 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
     <div className="bs-guide">
       <header className="bs-head">
         <h2>Guide</h2>
-        <span className="bs-head-fig">How to read the Ledger</span>
+        <span className="bs-head-fig">How to use the Ledger, and read it</span>
       </header>
-      <nav className="bs-filters bs-guide-toc" aria-label="Parts">
-        {PARTS.map(([id, name]) => (
-          <a key={id} href={`#guide/${id}`}>
-            {name}
-          </a>
-        ))}
+      <nav className="bs-guide-toc" aria-label="Parts">
+        <div className="bs-filters">
+          <b className="bs-toc-head">How to</b>
+          {HOWTOS.map(([id, name]) => (
+            <a key={id} href={`#guide/${id}`}>
+              {name}
+            </a>
+          ))}
+        </div>
+        <div className="bs-filters">
+          <b className="bs-toc-head">Reading</b>
+          {PARTS.map(([id, name]) => (
+            <a key={id} href={`#guide/${id}`}>
+              {name}
+            </a>
+          ))}
+        </div>
       </nav>
+
+      <HowTos l={l} today={today} />
 
       <Part
         id="strip"
@@ -171,7 +191,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                   {waiting || "None"}
                   <Mk n={2} />
                 </b>
-                <span>awaiting listing</span>
+                <span>unconfirmed</span>
               </div>
             </div>
             <Ticker l={l} />
@@ -181,9 +201,9 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
         <Notes
           items={[
             { n: 1, text: "The day of the month, of its days." },
-            { n: 2, text: "Charges waiting to be sorted. Tap to go to them." },
+            { n: 2, text: "Charges Claude filed without being sure, for you to confirm. Tap to go to them." },
             { n: 3, text: `${capped(cats).map((c) => c.name).join(", ")}: the categories with a limit.` },
-            { n: 4, text: "Spent this month: sorted charges only." },
+            { n: 4, text: "Spent this month, everything filed there." },
             { n: 5, text: "Left under the limit, or over it in red." },
           ]}
         />
@@ -191,7 +211,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
 
       <Part
         id="listing"
-        title="Awaiting listing"
+        title="Unconfirmed"
         spec={
           <Spec caption="From the front page" className="bs-spec-listing" marks={{ guess: 5, mixed: 6 }}>
             {one ? (
@@ -210,7 +230,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
               <span className="r">Lines</span>
               <span className="r">$</span>
               <span className="bs-dates">Dates</span>
-              <span>Claude</span>
+              <span>Filed</span>
             </div>
             {one ? (
               <div className="bs-item on">
@@ -229,7 +249,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                     <Mk n={3} />
                   </span>
                   <span className="bs-guess">
-                    {nameOf(one.guesses[0]?.category)}
+                    {nameOf(filedOf(one))}
                     <Mk n={4} />
                   </span>
                 </div>
@@ -260,7 +280,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                   <span className="r num">{fig(split.total, true)}</span>
                   <span className="bs-mixacts">
                     <span className="bs-link">
-                      <kbd>a</kbd> Claude's {split.charges.filter((c) => c.guess).length}
+                      <kbd>a</kbd> As filed ({split.charges.filter((c) => c.guess).length})
                       <Mk n={9} />
                     </span>
                     <span className="bs-link">
@@ -287,28 +307,37 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
       >
         <Notes
           items={[
+            {
+              term: "Why it's here:",
+              text: "Claude files every new charge. When the payee alone doesn't make it clear (a marketplace, a person, a name it doesn't know), it still files it under its best guess, so every figure counts it, and lists it here for you to confirm.",
+            },
             { n: 1, text: "The payee, as you'd say it. Hover for UOB's own words." },
-            { n: 2, text: "Its charges waiting, and their total." },
+            { n: 2, text: "Its charges to confirm, and their total." },
             { n: 3, text: "The months they're from.", wide: true },
-            { n: 4, text: "Claude's guess." },
-            { n: 5, text: "Claude's answer, for every line: tap it, or ↵. Or pick another." },
+            { n: 4, text: "Where Claude filed them. They count there already." },
+            { n: 5, text: "Tap it, or ↵, to confirm them there. Or pick another to move them." },
             { n: 6, text: "Mixed: a payee that's more than one thing, like Grab's rides and food." },
-            { n: 7, text: "Two guesses: Claude thinks it's mixed, and its answer marks it so." },
-            { n: 8, text: "A mixed payee is sorted line by line, each with Claude's guess." },
-            { n: 9, text: "Takes Claude's guess for each line." },
+            { n: 7, text: "Filed in two places: Claude thinks it's mixed, and ↵ marks it so." },
+            { n: 8, text: "A mixed payee is confirmed line by line." },
+            { n: 9, text: "Confirms each line where it's filed." },
             { n: 10, text: "Back to one answer for the payee." },
-            { text: "Listing a payee files its later charges too." },
-            { text: "On the phone, tap a row: its answers open under it, Claude's first." },
+            listingLook === "a"
+              ? { term: "By section:", text: "payees are grouped by where they're filed. ↵ on a section's head confirms all of it." }
+              : listingLook === "b"
+                ? { term: "Lead and briefs:", text: "the biggest payee leads, with its charges; a few follow as rows, and the rest are in brief." }
+                : { term: "Strips:", text: "the bar under a name is its money against the biggest payee's; the strip shows when its charges fell, taller for more." },
+            { text: "Confirming a payee files its later charges too." },
+            { text: "On the phone, tap a row: its answers open under it, where it's filed first." },
           ]}
         />
         <table className="bs-table bs-keys">
           <caption>Keys</caption>
           <tbody>
             <tr><th><K>j</K> <K>k</K> or <K>↓</K> <K>↑</K></th><td>Move</td></tr>
-            <tr><th><K>↵</K></th><td>Claude's guess</td></tr>
+            <tr><th><K>↵</K></th><td>Confirm where it's filed</td></tr>
             <tr><th><K>1</K>–<K>{cats.length}</K></th><td>{cats.map((c) => c.name).join(", ")}</td></tr>
             <tr><th><K>m</K></th><td>Mixed, or one answer again</td></tr>
-            <tr><th><K>a</K></th><td>Claude's guesses, line by line</td></tr>
+            <tr><th><K>a</K></th><td>A mixed payee's lines, each where it's filed</td></tr>
             <tr><th><K>u</K></th><td>Undo the last</td></tr>
           </tbody>
         </table>
@@ -319,20 +348,45 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           id="limits"
           title="Limits"
           spec={
-            <Spec caption="From the front page" marks={{ month: 1, wait: 2, avg: 3, limit: 4, now: 5, gauge: 6, left: 7 }}>
+            <Spec
+              caption="From the front page"
+              marks={
+                limitsLook === "a"
+                  ? { name: 1, month: 2, avg: 3, limit: 4, chart: 5, left: 6, aday: 7, usual: 8 }
+                  : limitsLook === "b"
+                    ? { name: 1, month: 2, avg: 3, limit: 4, usual: 5, heading: 6, aday: 7, left: 8 }
+                    : { name: 1, month: 2, avg: 3, limit: 4, split: 5, left: 6, aday: 7 }
+              }
+            >
               <Limits l={l} today={today} only={lead.key} />
             </Spec>
           }
         >
           <Notes
             items={[
-              { n: 1, text: "The last three full months, sorted." },
-              { n: 2, text: "+ unsorted: what Claude guesses is this category's, of what isn't sorted yet." },
-              { n: 3, text: "Their average. Tap it to make it the limit: the average with Claude's guesses, up to the next $10." },
+              { n: 1, text: "Tap a category's name for its own page." },
+              { n: 2, text: "The last three full months." },
+              { n: 3, text: "Their average. Tap it to make it the limit, up to the next $10." },
               { n: 4, text: "The limit. Type a figure; clear it for none." },
-              { n: 5, text: "This month so far." },
-              { n: 6, text: "The bar is what's spent; the tall mark, the limit; the dashed tick, where spending evenly through the month would be today. Red past the limit." },
-              { n: 7, text: "Left under the limit, or over it in red." },
+              ...(limitsLook === "a"
+                ? [
+                    { n: 5, text: "This month so far, the thick line, against the last three months, the thin ones, and the limit. The dashed line is spending evenly up to the limit: under it, you're on pace." },
+                    { n: 6, text: "Left under the limit, or over it in red." },
+                    { n: 7, text: "What's left, a day, for the days left. Today counts." },
+                    { n: 8, text: "What the last three months had spent by this day, on average. ▲ in red: you're ahead of them; ▼ in blue: behind." },
+                  ]
+                : limitsLook === "b"
+                  ? [
+                      { n: 5, text: "What the last three months had spent by this day, on average. ▲ in red: you're ahead of them; ▼ in blue: behind." },
+                      { n: 6, text: "Where the month ends if the rest of it goes as the last three did. In red if that's over the limit." },
+                      { n: 7, text: "What's left, a day, for the days left. Today counts." },
+                      { n: 8, text: "Left under the limit, or over it in red." },
+                    ]
+                  : [
+                      { n: 5, text: "This month's spending as a bar, split by payee, biggest first; the first three are named below it. The tall mark is the limit; the dashed one, spending evenly up to it by today. Past the limit, a red line." },
+                      { n: 6, text: "Left under the limit, or over it in red." },
+                      { n: 7, text: "What's left, a day, for the days left. Today counts." },
+                    ]),
             ]}
           />
         </Part>
@@ -342,7 +396,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
         id="markets"
         title="Markets"
         spec={
-          <Spec caption="From the front page" marks={{ month: 1, now: 2, fig: 3, wait: 4, chg: 5, avg: 6, trend: 7, tracked: 8, unsorted: 9, total: 10 }}>
+          <Spec caption="From the front page" marks={{ month: 1, now: 2, fig: 3, name: 4, chg: 5, avg: 6, trend: 7, tracked: 8, unsorted: 9, total: 10 }}>
             <Markets l={l} go={noop} only={[lead?.key ?? "", others[0]?.key ?? ""]} />
           </Spec>
         }
@@ -351,21 +405,21 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           items={[
             { n: 1, text: "A month. Tap it for that month's Register." },
             { n: 2, text: "This month, to date, in italics." },
-            { n: 3, text: "Spending sorted into the category. Tap a figure for its charges." },
-            { n: 4, text: "+ unsorted: what Claude guesses is this category's, of what isn't sorted yet." },
+            { n: 3, text: "Spending in the category, unconfirmed charges included. Tap a figure for its charges." },
+            { n: 4, text: "Tap a category for its own page: its months, its payees, and more." },
             {
               n: 5,
               text: (
                 <>
-                  The last full month on the one before: <span className="bs-chg up">▲</span> up, <span className="bs-chg down">▼</span> down. In grey italics while a quarter or more of either month is unsorted, so it may still move.
+                  The last full month on the one before: <span className="bs-chg up">▲</span> up, <span className="bs-chg down">▼</span> down. No change is in neither colour.
                 </>
               ),
             },
             { n: 6, text: "The average of the last three full months.", wide: true },
-            { n: 7, text: "The trend over the full months.", wide: true },
+            { n: 7, text: "The full months as columns, the last one inked; the dashed line is the limit. Tap them for the category's page.", wide: true },
             { n: 8, text: `Tracked, no limit: the other ${others.length}.` },
-            { n: 9, text: "Not sorted yet, all categories, and how many lines." },
-            { n: 10, text: "Everything out in the month, sorted or not." },
+            ...(anyUnsorted ? [{ n: 9, text: "In no category: only when Claude couldn't file it, or a payment added for later." }] : []),
+            { n: 10, text: "Everything out in the month." },
             { text: "On the phone: the last two full months and this one." },
           ]}
         />
@@ -392,7 +446,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           items={[
             { n: 1, text: `The category. Tap to change it: 1–${cats.length}, or Esc to close.` },
             { n: 2, text: "Where it was seen. “Statement p.3” opens the statement at that page." },
-            { n: 3, text: "With a “?”: not sorted yet; Claude's guess. Tap to sort it." },
+            { n: 3, text: "In brown italics: Claude filed it without being sure; it counts there, and waits in Unconfirmed. Tap to confirm it, or move it." },
             { n: 4, text: "Seen on UOB's text; the statement isn't in yet." },
             { n: 5, text: "Logged on the bot, with how it was paid." },
             { n: 6, text: "For what was logged or added. Tap twice." },
@@ -435,7 +489,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { text: "For what UOB's texts don't cover: PayLah and cash." },
             { text: "PayLah, unless the line says cash." },
             { text: "The day in words; never after today." },
-            { text: `Category ${"1–" + cats.length}, or 0 for Later: it waits in Awaiting listing.` },
+            { text: `Category ${"1–" + cats.length}, or 0 for Later: it waits in Unconfirmed.` },
             { text: "+ Add, in the tabs, goes straight to it. The bot takes the same lines." },
           ]}
         />
@@ -455,7 +509,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                   r: {
                     id: last.id, kind: last.source === "bank-download" ? "bank" : "card", lines: last.added + last.matched + last.known, stray: 0,
                     added: last.added, matched: last.matched, known: last.known,
-                    sorted: fromLast.filter((t) => t.category_by === "claude").length, unsure: fromLast.filter((t) => !t.category).length, claude: null,
+                    sorted: fromLast.filter((t) => t.category_by === "claude" && !unconfirmed(t)).length, unsure: fromLast.filter((t) => unconfirmed(t)).length, claude: null,
                   },
                 }}
               />
@@ -468,7 +522,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 1, text: "Charges not seen before." },
             { n: 2, text: "Lines that met a charge already in from UOB's text or the bot. Counted once." },
             { n: 3, text: "Lines from an earlier upload. The same PDF twice adds nothing." },
-            { n: 4, text: "Claude sorts the new ones. What it's unsure of waits in Awaiting listing." },
+            { n: 4, text: "Claude files the new ones. What it isn't sure of is listed in Unconfirmed." },
             { text: "UOB's Account Statement Details, card or bank, as PDFs. Drop them anywhere on the page." },
             { text: "The PDF is kept: open it from the list, or from a charge's “Statement p.3”." },
             { text: "“Not kept”: uploaded before PDFs were kept. Upload it again to link its charges." },
@@ -497,7 +551,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           items={[
             { n: 1, text: "Share UOB's texts as they come. Each gets a slip: the charge, its category, and that category's month, with a bar filling toward the limit." },
             { n: 2, text: "Log what the texts don't cover: “12.50 chicken rice” is PayLah, “4.20 kopi cash” is cash." },
-            { n: 3, text: "When neither your rules nor Claude can place a charge, it asks, Claude's guess first." },
+            { n: 3, text: "When Claude isn't sure, it files the charge under its guess, so it counts, and asks you: its guess first." },
             { n: 4, text: "What's left under each limit. “left food” for one." },
             { text: "Over a limit, it says so in bold above the slip: “Food: over by $15.00”." },
             { text: "Change re-sorts that charge; Undo takes back what you logged." },
@@ -508,8 +562,10 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
 
       <Part id="words" title="Words">
         <dl className="bs-words">
-          <dt>Listing</dt>
-          <dd>Sorting a charge into a category.</dd>
+          <dt>Unconfirmed</dt>
+          <dd>Filed by Claude without being sure. It counts where it's filed until you confirm or move it.</dd>
+          <dt>Confirming</dt>
+          <dd>Keeping a charge where it's filed, or moving it.</dd>
           <dt>Lines</dt>
           <dd>Charges.</dd>
           <dt>Limits</dt>
@@ -524,6 +580,10 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           <dd>A category with no limit.</dd>
           <dt>Pending</dt>
           <dd>Seen on a text, not yet on a statement.</dd>
+          <dt>Usual by now</dt>
+          <dd>What the last three months had spent by this day of the month.</dd>
+          <dt>Heading for</dt>
+          <dd>Where this month ends if the rest goes as the last three did.</dd>
         </dl>
       </Part>
     </div>

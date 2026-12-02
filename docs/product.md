@@ -109,6 +109,7 @@ His worry is that his money isn't going up.
 - **moomoo:** mostly recurring buys into ETFs, held in USD.
 - **Just the total,** in SGD, for now (2026-12-01).
 - **Monthly is fresh enough:** the total comes from moomoo's monthly statement (2026-12-01).
+- **Its statements are uploaded,** like UOB's (2026-12-03), for net worth. What he saves doesn't need them: the moomoo debit is already in the UOB bank download. A sample is in `~/finance-samples/moomoo.pdf` (layout below); its parser is built with net worth.
 - **Trading:** he wants to learn it, but it's "very far on the horizon, still educating myself". Nothing is built for it now.
 
 ## Planning ahead
@@ -119,6 +120,8 @@ His worry is that his money isn't going up.
 - nearer: a washing machine and a wet vacuum.
 
 **Needed purchases are planned, not wishlisted** (2026-12-01). The washing machine and wet vacuum each get a rough price. Part of each month's savings is set aside toward them, and buying them doesn't count against discretionary. The cooling-off wait is for wants.
+
+**A page for the big purchases** (his idea, 2026-12-03): what he's saving toward and how far along he is, perhaps in the tabled ledger-book design (`docs/saved/ledger-book/`), as he suggested when he tabled it. It needs what he saves each month, so it's built with that, after the first slice is deployed.
 
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
@@ -136,6 +139,7 @@ His worry is that his money isn't going up.
 - **Claude sees transactions, not documents.** Charges, merchants, amounts and totals may go to Anthropic's API. Statements and payslips are parsed on his servers and never sent whole.
 - **The app calls Claude with his own API key** (decided 2026-12-01, in the stack session), billed apart from his Claude subscription. His first key, made 2026-12-01, lasts 30 days: renew it by 2026-12-31. If it's refused, the bot says so once and asks him about each new charge meanwhile. A charge the rules can't place goes to Claude as it arrives, and the bot asks him only when Claude is unsure too. Offered and not picked: no API, with Claude helping only in Claude Code sessions.
 - **Claude may set categories on its own,** and he can fix them. Everything else (adding or deleting entries, splits, caps) waits for his OK on the bot.
+- **Claude files every charge** (decided 2026-12-03). One it's unsure of still goes under its best guess, so every figure and the bot's "what's left" count it, and it's listed for him to confirm or move. The bot still asks him about it. Before, unsure charges stayed out of the totals until he answered, with Claude's guesses shown beside the figures as "+ unsorted"; he asked what the guessing was for, and picked this of three options. The screen never says "Claude's guess"; the Guide explains it.
 
 **Claude patches the platform too.** "On a meta level i find that having you able to patch the platform according to my needs is helpful too. 'this feature is giving friction' etc." The platform is meant to keep changing as he uses it.
 
@@ -162,6 +166,7 @@ Read from scrambled copies only (see "How the parsers get built").
 - **A card reference can repeat:** the same charge twice (same date, amount and reference) appears as two lines. They're kept as two, told apart by their order in the download.
 - **Card credits without a reference are card payments, or cash rebates** (income). Credits with one are refunds.
 - **The year wraps:** a long month name pushes the year onto the next line, under its date, for either date or both.
+- **moomoo's monthly statement** (sample 2026-12-03, read scrambled): one account, several pages. It opens with the net asset value at the start and end of the month by currency (SGD, USD and others), each with its exchange rate and a total in SGD; that SGD total is the figure net worth needs. Then the changes in cash (the transfers in from UOB, currency exchange, fees) and in holdings, each holding with its quantity, closing price, market value and its value in SGD, the trades with their fees, and cash by currency.
 - **His payslip sometimes has a health-benefit reimbursement line** for claims he files. It's dropped from the scrambled copies before anything else, at his request. It pays back medical spending, so it belongs with insurance claims (below).
 
 ## The first slice
@@ -174,7 +179,7 @@ Read from scrambled copies only (see "How the parsers get built").
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
-**From him:** samples in `~/finance-samples` on the ODROID, copied to the OptiPlex on 2026-12-03: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`).
+**From him:** samples in `~/finance-samples` on the ODROID, copied to the OptiPlex on 2026-12-03: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`). A moomoo monthly statement came on 2026-12-03, on the OptiPlex.
 
 **How the parsers get built: from scrambled copies** (decided 2026-12-01). Claude has to see a statement's layout to write its parser, but his statements stay off Anthropic's API.
 - A script on the ODROID turns each sample into text. Every digit becomes 9 and every letter a or A, except a short list of label words (Date, Description, Amount, Balance, CR).
@@ -196,10 +201,12 @@ Read from scrambled copies only (see "How the parsers get built").
   - the front page: what's left under each cap, the charges waiting to be sorted, the caps, and spending by month and category with its trends;
   - the Register: every charge in a month, and where it came from;
   - Statements: uploading UOB's downloads, and every statement imported.
-- **Sorting:** one answer per payee sorts all its charges, with Claude's guess first. Claude's guess is kept on each charge it was unsure of.
+- **Confirming:** one answer per payee confirms or moves all its charges, where it's filed first. Claude's guess is kept on each charge it was unsure of (since 2026-12-03 it's also where the charge is filed).
 - **Mixed payees:** a payee that's more than one thing is marked mixed, and its charges are sorted one by one. Grab is the case in point: 73 charges, rides and food.
 - **Payments can be added on the page,** as well as on the bot (he asked, 2026-12-01).
 - **Statements' PDFs are kept on his server,** so each charge links to the page of the statement it's on (his idea, 2026-12-01). They still never leave his servers.
+- **A category has a page of its own** (his idea, 2026-12-03): opened from its name or its trend, with much more detail than the front page.
+- **The Guide has how-tos,** step by step with shots of the page (he asked, 2026-12-03).
 
 **The bot's replies are printed slips** (picked 2026-12-01, from B):
 - a few lines with the figures aligned;

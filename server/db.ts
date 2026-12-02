@@ -119,6 +119,12 @@ const SCHEMA = [
   alter table imports add column name text;
   alter table records add column page integer;
   `,
+  // 4: Claude files every charge (Eldon, 2026-12-03). One it was unsure of goes into its guess
+  // and counts there, listed for him to confirm; filed by 'claude' with its guess kept marks it.
+  `
+  update txns set category = guess, category_by = 'claude'
+  where category is null and guess is not null and kind in ('spend', 'refund');
+  `,
 ];
 
 export type Db = DatabaseSync;

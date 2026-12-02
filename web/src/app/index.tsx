@@ -1,6 +1,7 @@
 // The slice's screen, "The Ledger": the markets pages of a salmon financial paper (Eldon picked
 // it from four directions, 2026-12-01, for how readable its figures are). A tool: style from
-// type, colour and rules. Sorting is listing, spending is the markets tables, caps are limits.
+// type, colour and rules. Confirming Claude's filing is the queue, spending is the markets
+// tables, caps are limits, and a category has a page of its own.
 
 import "@fontsource-variable/source-serif-4/opsz.css";
 import "@fontsource-variable/source-serif-4/opsz-italic.css";
@@ -17,6 +18,8 @@ import { Register, defaultMonth } from "./Register.tsx";
 import { Statements } from "./Statements.tsx";
 import { Guide } from "./Guide.tsx";
 import { Ticker } from "./Ticker.tsx";
+import { Category } from "./Category.tsx";
+import { LooksProvider, ProofStrip, useLooks } from "./proof.tsx";
 import { dateline, dayOf, readRoute, routeHash, type Route } from "./util.ts";
 
 /** The page in the URL's hash, so reload and back work. */
@@ -59,8 +62,11 @@ export function App({ ledger: l }: { ledger: Ledger }) {
   const waiting = l.queue.reduce((a, p) => a + p.n, 0);
   const toRegister = (month: string, cat: string | null) => go({ tab: "register", month, cat });
   const tab = route.tab;
+  const front = tab === "front" || tab === "category";
+  const [looks, setLook] = useLooks();
 
   return (
+    <LooksProvider value={looks}>
     <div className="ledger">
       <header className="bs-mast">
         <div className="bs-ear">
@@ -74,13 +80,13 @@ export function App({ ledger: l }: { ledger: Ledger }) {
         </h1>
         <a className="bs-ear bs-ear-r" href="#listing">
           <b className="num">{waiting || "None"}</b>
-          <span>awaiting listing</span>
+          <span>unconfirmed</span>
         </a>
       </header>
       <div className="bs-dateline">
         <span className="bs-date">{dateline(today)}</span>
         <nav className="bs-tabs">
-          <a href="#" className={tab === "front" ? "on" : ""} aria-current={tab === "front" ? "page" : undefined} onClick={(e) => (e.preventDefault(), go({ tab: "front" }))}>
+          <a href="#" className={front ? "on" : ""} aria-current={tab === "front" ? "page" : undefined} onClick={(e) => (e.preventDefault(), go({ tab: "front" }))}>
             Front page
           </a>
           <a href="#register" className={tab === "register" ? "on" : ""} aria-current={tab === "register" ? "page" : undefined}>
@@ -116,6 +122,8 @@ export function App({ ledger: l }: { ledger: Ledger }) {
             <Markets l={l} go={toRegister} />
           </div>
         </div>
+      ) : tab === "category" ? (
+        <Category l={l} cat={route.cat} go={toRegister} />
       ) : tab === "register" ? (
         <Register l={l} month={route.month ?? defaultMonth(l)} cat={route.cat} go={toRegister} addFocus={addFocus} />
       ) : tab === "statements" ? (
@@ -124,7 +132,9 @@ export function App({ ledger: l }: { ledger: Ledger }) {
         <Guide l={l} today={today} />
       )}
       <Problem l={l} />
+      <ProofStrip looks={looks} set={setLook} />
     </div>
+    </LooksProvider>
   );
 }
 

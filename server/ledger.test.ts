@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { openDb, type Db } from "./db.ts";
 import { imports, importStatement, importText, logEntry, monthSpending, payeeKey, payeeName, payeeOf, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, unsort, type Txn } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
@@ -213,4 +216,50 @@ test("undo puts charges back, and takes back his answer for the payee; only his 
   const mine = logEntry(db, { account: "wallet", date: "2026-11-30", amount: 1250, payee: "chicken rice", key: "page:y" });
   assert.equal(removeEntry(db, mine), true);
   assert.equal(txns(db).some((t) => t.id === mine), false);
+});
+
+test("a charge Claude was unsure of counts where it filed it, until he confirms or moves it; undo puts it back", () => {
+  const db = fresh();
+  const a = text(db, cardText("30.00", "05/11/26", "TANGS AT VIVOCITY")).txnId;
+  const b = text(db, cardText("12.00", "06/11/26", "TANGS AT VIVOCITY")).txnId;
+  const fileUnsure = (id: number, cat: string) => db.prepare("update txns set category = ?, category_by = 'claude', guess = ? where id = ?").run(cat, cat, id);
+  fileUnsure(a, "discretionary");
+  fileUnsure(b, "discretionary");
+  const spent = (cat: string) => monthSpending(db, "2026-11").find((s) => s.category === cat)!.spent;
+  assert.equal(spent("discretionary"), 4200);
+  assert.deepEqual(sortQueue(db).map((g) => [g.key, g.n]), [["TANGS AT VIVOCITY", 2]]);
+
+  // He moves one in the Register: it teaches the payee, and the other unconfirmed one follows
+  setCategory(db, a, "groceries", "eldon");
+  assert.equal(spent("groceries"), 4200);
+  assert.deepEqual(sortQueue(db), []);
+
+  // Undo: back where Claude filed them, unconfirmed
+  assert.equal(unsort(db, [a, b], "TANGS AT VIVOCITY"), 2);
+  assert.equal(spent("discretionary"), 4200);
+  assert.deepEqual(txns(db).filter((t) => t.id === a || t.id === b).map((t) => [t.category, t.category_by]), [["discretionary", "claude"], ["discretionary", "claude"]]);
+
+  // Confirming the payee confirms both
+  assert.equal(sortPayee(db, "TANGS AT VIVOCITY", "discretionary"), 2);
+  assert.deepEqual(sortQueue(db), []);
+});
+
+test("opening a database from before: Claude's guesses are filed, unconfirmed", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-"));
+  try {
+    const path = join(dir, "old.db");
+    let db = openDb(path);
+    const id = text(db, cardText("30.00", "05/11/26", "TANGS AT VIVOCITY")).txnId;
+    // As it was before: a guess, no category
+    db.prepare("update txns set category = null, category_by = null, guess = 'discretionary' where id = ?").run(id);
+    db.exec("pragma user_version = 3");
+    db.close();
+    db = openDb(path);
+    const t = txns(db).find((x) => x.id === id)!;
+    assert.deepEqual([t.category, t.category_by, t.guess], ["discretionary", "claude", "discretionary"]);
+    assert.equal(sortQueue(db)[0]!.n, 1);
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

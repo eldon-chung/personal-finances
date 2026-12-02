@@ -62,6 +62,21 @@ test("logging PayLah, Claude placing it, then undo", async () => {
   assert.equal((r.db.prepare("select count(*) as n from txns").get() as { n: number }).n, 0);
 });
 
+test("Claude unsure: the charge counts under its guess, and he's still asked", async () => {
+  const ask: Ask = async (_s, user) => {
+    const items = JSON.parse(user.slice(user.indexOf("["))) as { id: number }[];
+    return JSON.stringify({ results: items.map((i) => ({ id: i.id, category: "food", sure: false })) });
+  };
+  const r = rig(ask);
+  await r.msg(KOPI(ddmmyy(today())));
+  assert.match(r.said().at(-1)!, /<pre>KOPI CORNER {13}4\.20\n.*\n-{28}\nCLAUDE {18}FOOD<\/pre>\nWhich is it\?$/);
+  assert.equal(r.buttons()[0]!.text, "Food");
+  const t = r.db.prepare("select * from txns").get() as unknown as Txn;
+  assert.deepEqual([t.category, t.category_by, t.guess], ["food", "claude", "food"]);
+  await r.press(r.buttons().find((b) => b.text === "Groceries")!.callback_data);
+  assert.match(r.said().at(-1)!, /^<pre>KOPI CORNER {13}4\.20\nGROCERIES\n/);
+});
+
 test("what's left, and things it doesn't follow", async () => {
   const r = rig();
   r.db.prepare("insert into caps (category, amount) values ('food', 30000), ('groceries', 20000)").run();

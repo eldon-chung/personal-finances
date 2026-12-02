@@ -26,6 +26,7 @@ export interface Txn {
   kind: "spend" | "refund";
   category: string | null;
   category_by: "rule" | "claude" | "eldon" | null;
+  /** Claude's guess, when it wasn't sure: filed under it, unconfirmed, until he answers */
   guess: string | null;
   status: "pending" | "posted" | "logged";
   /** card, bank, wallet (PayLah) or cash */
@@ -33,6 +34,12 @@ export interface Txn {
   /** Where it was seen: a statement line (and its page), UOB's text, the bot, the page */
   sources: TxnSource[];
 }
+
+/** Filed by Claude without being sure, and not confirmed yet. It counts where it's filed. */
+export const unconfirmed = (t: Pick<Txn, "category_by" | "guess">) => t.category_by === "claude" && t.guess != null;
+
+/** Still to look at: filed unconfirmed, or with no category at all (when Claude couldn't help). */
+export const toConfirm = (t: Txn) => !t.category || unconfirmed(t);
 
 export interface TxnSource {
   /** card-download, bank-download, card-text, paynow-text, bot, or page */
@@ -129,19 +136,15 @@ export interface Month {
   /** YYYY-MM */
   month: string;
   spending: Spent[];
-  /** Spending not sorted yet */
+  /** Spending in no category: only when Claude couldn't file it */
   unsorted: { n: number; spent: number };
-  /** Of the unsorted, how much Claude guesses is each category's (cents) */
-  waiting: Record<string, number>;
-  /** All spending in the month, sorted or not */
+  /** All spending in the month */
   total: number;
 }
 
 export interface CapHistory {
   month: string;
   spent: number;
-  /** Unsorted spending Claude guesses is this category's */
-  waiting: number;
 }
 
 async function get<T>(url: string): Promise<T> {
@@ -240,17 +243,19 @@ export function useLedger() {
         return { category: c.key, name: c.name, capped: c.capped, spent, n: mine.length, cap, left: cap == null ? null : cap - spent };
       });
       const un = ts.filter((t) => !t.category);
-      const waiting: Record<string, number> = {};
-      for (const t of un) if (t.guess) waiting[t.guess] = (waiting[t.guess] ?? 0) + spentOf(t);
-      return { month, spending, unsorted: { n: un.length, spent: un.reduce((a, t) => a + spentOf(t), 0) }, waiting, total: ts.reduce((a, t) => a + spentOf(t), 0) };
+      return { month, spending, unsorted: { n: un.length, spent: un.reduce((a, t) => a + spentOf(t), 0) }, total: ts.reduce((a, t) => a + spentOf(t), 0) };
     });
   }, [txns, categories, caps]);
 
-  /** What's waiting to be sorted, by payee, most charges first. */
+  /** What's to confirm, by payee, most charges first. */
   const queue: SortPayee[] = useMemo(() => {
+    const open = (id: number) => {
+      const t = byId.get(id);
+      return !t || toConfirm(t);
+    };
     return payees
       .map((p) => {
-        const charges = p.charges.filter((c) => !byId.get(c.id)?.category);
+        const charges = p.charges.filter((c) => open(c.id));
         return { ...p, mixed: !!mixed[p.key], charges, n: charges.length, total: charges.reduce((a, c) => a + (c.amount ?? 0), 0) };
       })
       .filter((p) => p.n > 0)
@@ -261,12 +266,12 @@ export function useLedger() {
     setTxns((ts) => ts && ts.map((t) => (ids.has(t.id) ? { ...t, category, category_by: "eldon" as const } : t)));
   }, []);
 
-  /** One answer for a payee: all its waiting charges. */
+  /** One answer for a payee: all its charges still to confirm. */
   const sortPayee = useCallback(
     (key: string, category: string) => {
       const p = payees.find((x) => x.key === key);
       if (!p) return 0;
-      const ids = new Set(p.charges.map((c) => c.id).filter((id) => !byId.get(id)?.category));
+      const ids = new Set(p.charges.map((c) => c.id).filter((id) => { const t = byId.get(id); return !t || toConfirm(t); }));
       setCategoryOf(ids, category);
       setMixedKeys((m) => ({ ...m, [key]: false }));
       write(() => send("PUT", "/api/payees", { key, category }));
@@ -284,11 +289,11 @@ export function useLedger() {
     [setCategoryOf, write],
   );
 
-  /** Undo: back to unsorted. With the payee's key, his answer for the payee is taken back too. */
+  /** Undo: back where Claude filed them, unconfirmed. With the payee's key, his answer for the payee is taken back too. */
   const unsort = useCallback(
     (ids: number[], key?: string) => {
       const s = new Set(ids);
-      setTxns((ts) => ts && ts.map((t) => (s.has(t.id) ? { ...t, category: null, category_by: null } : t)));
+      setTxns((ts) => ts && ts.map((t) => (s.has(t.id) ? { ...t, category: t.guess, category_by: t.guess ? ("claude" as const) : null } : t)));
       write(() => send("POST", "/api/unsort", { ids, key }));
     },
     [write],
@@ -352,7 +357,7 @@ export function useLedger() {
     [load],
   );
 
-  /** The last n full months before this one, for a category: what was sorted into it, and what Claude guesses is waiting. */
+  /** The last n full months before this one, for a category: what was spent in it. */
   const history = useCallback(
     (category: string, n = 3): CapHistory[] => {
       const out: CapHistory[] = [];
@@ -360,19 +365,19 @@ export function useLedger() {
         const m = prevMonth(thisMonth(), i);
         const mo = months.find((x) => x.month === m);
         if (!mo) continue;
-        out.push({ month: m, spent: mo.spending.find((s) => s.category === category)?.spent ?? 0, waiting: mo.waiting[category] ?? 0 });
+        out.push({ month: m, spent: mo.spending.find((s) => s.category === category)?.spent ?? 0 });
       }
       return out;
     },
     [months],
   );
 
-  /** A cap to start from: the average of the last 3 full months, sorted plus Claude's guesses, up to the next $10. */
+  /** A cap to start from: the average of the last 3 full months, up to the next $10. */
   const suggestedCap = useCallback(
     (category: string) => {
       const h = history(category);
       if (!h.length) return null;
-      const avg = h.reduce((a, x) => a + x.spent + x.waiting, 0) / h.length;
+      const avg = h.reduce((a, x) => a + x.spent, 0) / h.length;
       return Math.ceil(avg / 1000) * 1000;
     },
     [history],

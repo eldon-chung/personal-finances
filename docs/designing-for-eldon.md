@@ -50,6 +50,8 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
   - Ambient motion is rare and unhurried (a shooting star every 5–10 s on free sky). "A lot of movement for no reason" was rejected.
   - Reduced motion is always respected.
 - **For screens of figures, readability decides.** On the finance screen (2026-12-01) he picked the plainest of four directions, a newspaper's markets pages, over three he called "really fun and cool", because "the stats display best" there. He also asked for trends.
+  - A figure must answer a question. A bar of spent against a limit "only provide[s] the barest of info", and a sparkline the same; he wants a click through to the detail (finances, 2026-12-03).
+  - Colour for direction lands: red for up, blue for down, "a very very nice touch".
 - **A state shown only by its material needs a label the first time.** He loved the ledger's look, but couldn't tell pencil (Claude's guess), ink (confirmed) and a red strike-through (taken back) apart, or what "as pencilled" meant.
 - **Legibility wins over effect.** He rejected:
   - a shadow that "ends up obscuring text";
@@ -62,7 +64,8 @@ How Eldon likes his platforms designed, and how design work with him goes. Copie
   - Use labels, data, and short empty states ("Nothing due.").
   - An error that can't be read may suggest a form ("Try “fri” or “23 nov”").
   - Bot help text is the exception.
-  - **When something does need explaining, it goes in a Guide page,** a manual reached from the nav, not inline and not a tutorial (finances, 2026-12-02). The page itself keeps only labels and keys.
+  - **When something does need explaining, it goes in a Guide page,** a manual reached from the nav, not inline (finances, 2026-12-02). The page itself keeps only labels and keys.
+  - **The Guide also teaches step by step:** how-tos, each step with a shot of the page (finances, 2026-12-03; at first he'd said "not a tutorial"). Shots drawn from the page's own components on his data stay current.
 - **Phone is first-class.** He uses the app on the move, and on his desktop at midday and in the evening.
 
 ## Colour and type rules

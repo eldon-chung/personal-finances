@@ -14,18 +14,19 @@ Chosen on 2026-12-01 from four directions on his real transactions, then a mix (
 | `--band` / `--sel` | `oklch(0.915 0.034 60)` / `oklch(0.885 0.045 58)` | This month's column; the selected row |
 | `--ink` | `oklch(0.22 0.012 50)` | Text, rules, the primary answer cell |
 | `--mute` / `--faint` | `oklch(0.43 0.02 50)` / `oklch(0.47 0.025 50)` | Secondary text; provisional change figures |
-| `--hint` | `oklch(0.47 0.075 58)` | Claude's guesses and "+ unsorted" figures (brown italic) |
+| `--hint` | `oklch(0.47 0.075 58)` | Where an unconfirmed charge is filed (brown italic) |
 | `--rule` | `oklch(0.6 0.03 55)` | Hairlines |
 | `--red` / `--blue` | `oklch(0.5 0.17 28)` / `oklch(0.45 0.12 252)` | Up or over, in red; down, in blue |
 
 - **Type:**
   - Source Serif 4 for heads and names.
   - Libre Franklin with tabular lining figures (`.num`) for every figure and table. This is newspaper table type, and it's why the figures read well.
-- **Words:** the paper's own. "The Ledger" masthead, "Day 24 of 30", "Awaiting listing" for sorting, "Limits" for caps, "Markets" for spending by month, "Register", "Statements" and "Guide".
-- **Figures, and what's unsorted:**
-  - A figure is what's sorted.
-  - Beneath it, "+81" in brown italic is unsorted money Claude guesses belongs to that row. A key in the same style, "+ unsorted, Claude's guess", is shown while anything is unsorted, and opens the Guide's Markets part. (Eldon didn't follow the pluses without it.)
-  - A month-on-month change is set in muted italic, as provisional, while much of either month is unsorted.
+- **Words:** the paper's own. "The Ledger" masthead, "Day 24 of 30", "Unconfirmed" for what Claude filed unsure, "Limits" for caps, "Markets" for spending by month, "Register", "Statements" and "Guide".
+- **Figures, and Claude's filing** (Eldon, 2026-12-03):
+  - Claude files every charge. One it's unsure of goes under its best guess and counts there, so every figure is one number. It's listed under Unconfirmed until he confirms or moves it.
+  - The main pages never say "Claude's guess". Why charges are filed that way is explained in the Guide only, at his asking. (Round 3's "+ unsorted" figures under each row, and their key, are gone: he asked what the guessing was for.)
+  - In the Register an unconfirmed charge's category is in brown italics.
+  - Up is red and down is blue, for changes ("a very very nice touch"). No change is in neither colour.
 
 ## The pages
 
@@ -33,27 +34,41 @@ Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statemen
 
 - **Front page:**
   - The strip of what's left under each cap.
-  - Awaiting listing: the queue by payee.
-  - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month's gauge with a pace tick.
-  - Markets: months as columns, change, 3-month average and a sparkline. The capped three lead; the rest are tracked with no limit.
+  - Unconfirmed: what Claude filed unsure, by payee, to confirm.
+  - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month (three versions in round 5, below).
+  - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page.
+- **A category's page** (`#markets/food`), like a paper's page for one stock: a quote strip (to date, limit, average, change, high and low), a lead (three versions in round 5), and its payees by month with change and share. From his idea: "clicking on it navigates to a page that is a lot more detailed".
 - **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov").
 - **Statements:** upload UOB's downloads (button or drop), each with a result line, then every statement imported.
-- **Guide:** how to read each page. Explanations live here, not on the pages: "instead of adding more explainers inline on the main site, perhaps have a tab that explains it … not a tutorial but a guide or manual page" (Eldon, 2026-12-02).
+- **Guide:** how to use each page, and how to read it. Explanations live here, not on the pages: "instead of adding more explainers inline on the main site, perhaps have a tab that explains it … not a tutorial but a guide or manual page" (Eldon, 2026-12-02).
+  - **How-tos first** (his ask, 2026-12-03: "a 'tutorial' explaining step by step on how to do something, along with screenshots"): confirm what Claude filed, move a charge, add a cash or PayLah payment, set a limit, upload a statement. Each step has a shot of the page at that moment. The shots are the pages' own components, drawn inert on his figures (`web/src/app/HowTo.tsx`), so they never go stale and no image of his data is committed.
   - Each part is a specimen cut from the page beside short numbered notes, like a paper's annotated graphic. The specimens are the pages' own components on his data, so they can't drift from the page: a component puts `<M at="chg"/>` where the Guide may point, and the mark shows only inside a specimen (`web/src/app/marks.tsx`).
-  - Parts: the strip, Awaiting listing (with the keys), Limits, Markets, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
+  - Reading parts: the strip, Unconfirmed (with the keys), Limits, Markets, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
   - When a page changes, change its Guide part in the same commit.
 
-**Sorting** is keyboard-first, like the media manager's Triage, which he loved:
+**Confirming** is keyboard-first, like the media manager's Triage, which he loved:
 - j/k or ↓/↑ to move;
-- Enter takes Claude's guess;
-- 1–7 picks a category;
+- Enter confirms where it's filed;
+- 1–7 moves it to a category;
 - m marks a payee mixed;
-- a takes Claude's guess for each line of a mixed payee;
-- u undoes.
+- a confirms each line of a mixed payee where it's filed;
+- u undoes, back to where Claude filed it.
 
-When Claude's guesses for a payee split, Enter marks it mixed instead of filing it all one way. On the phone, the answers open under the tapped row as 44px cells.
+When a payee's lines are filed in more than one place, Enter marks it mixed instead of filing it all one way. On the phone, the answers open under the tapped row as 44px cells.
 
-**The authored moment:** a listed payee strikes through and the table closes up. When the queue empties, a double rule draws across and "All listed." is set. Both are skipped under reduced motion.
+**The authored moment:** a confirmed payee strikes through and the table closes up. When the list empties, a double rule draws across and "All confirmed." is set. Both are skipped under reduced motion.
+
+## Round 5 (2026-12-03): on the page side by side
+
+His comments on rounds 3 and 4: the newspaper feel stays, but Awaiting listing is "slightly … monotonous"; the limits' bars "only provide the barest of info"; the same for the sparklines, and a click could open "a page that is a lot more detailed"; he loves the red and blue.
+
+Three versions of each, on the real page. A proof strip at the foot of the screen switches between them (`?listing=b&limits=a&page=c` works too). It's scaffolding (`web/src/app/proof.tsx`): once he picks, the strip and the versions he didn't pick go.
+
+| Part | A | B | C |
+| --- | --- | --- | --- |
+| Unconfirmed | **By section:** payees grouped by where they're filed; Enter on a section's head confirms all of it | **Lead and briefs:** the biggest payee set large with its charges, a few rows, the rest run in as briefs | **With strips:** a bar under each name for its money, and a strip of when its charges fell |
+| Limits, this month | **Chart:** this month's running total against the last three months and the limit, with even pace dashed; left, a day, and usual by now beside it | **Figures:** to date, usual by now (▲▼), heading for, a day, left | **Split bar:** the bar split by payee, the biggest named, with the limit and pace marks; left and a day |
+| A category's page | **Tearsheet:** the months as columns against the limit and average (red over the limit); the largest charges | **Movers:** the payees that changed it most, last month on the one before, as bars either side of an axis | **Days:** every day of every month as a shaded table, weekends marked, and the average by weekday |
 
 ## The bot's replies
 

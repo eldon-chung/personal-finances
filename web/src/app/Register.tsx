@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import type { Ledger, Txn } from "../data.ts";
-import { statementLink } from "../data.ts";
+import { statementLink, unconfirmed } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { Choices } from "./Listing.tsx";
 import { AddEntry } from "./Add.tsx";
@@ -53,7 +53,8 @@ function Sources({ t }: { t: Txn }) {
   );
 }
 
-export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean; setOpen: (id: number | null) => void }) {
+/** shown: drawn open for the Guide's shots, without taking keys. */
+export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn; open: boolean; setOpen: (id: number | null) => void; shown?: boolean }) {
   const [sure, setSure] = useState(false);
   const nameOf = (k: string | null) => l.categories.find((c) => c.key === k)?.name ?? "";
   // While its categories are open: 1–7 pick one, Esc closes.
@@ -65,7 +66,8 @@ export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean;
       if (e.key === "Escape") setOpen(null);
       else if (/^[1-9]$/.test(e.key) && l.categories[Number(e.key) - 1]) {
         const c = l.categories[Number(e.key) - 1]!.key;
-        if (c !== t.category) l.sortCharge(t.id, c);
+        // The same category confirms one Claude filed unsure
+        if (c !== t.category || unconfirmed(t)) l.sortCharge(t.id, c);
         setOpen(null);
       } else return;
       e.preventDefault();
@@ -75,7 +77,7 @@ export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean;
   });
   const amount = t.amount == null ? `${t.foreign_currency} ${fig(t.foreign_amount ?? 0, true)}` : (t.amount > 0 ? "cr " : "") + fig(t.amount, true);
   return (
-    <div className={"bs-rrow-wrap" + (open ? " on" : "")}>
+    <div className={"bs-rrow-wrap" + (open || shown ? " on" : "")}>
       <div className={"bs-rrow" + (t.category ? "" : " unsorted")}>
         <span className="bs-rname" title={t.payee}>
           {t.name}
@@ -91,7 +93,7 @@ export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean;
           {t.category ? (
             <>
               <span className="bs-code">{code(t.category)}</span>
-              <span className="bs-rcat-name">{nameOf(t.category)}</span>
+              <span className={"bs-rcat-name" + (unconfirmed(t) ? " un" : "")}>{nameOf(t.category)}</span>
             </>
           ) : t.guess ? (
             <i>{nameOf(t.guess)}?</i>
@@ -114,12 +116,12 @@ export function Row({ l, t, open, setOpen }: { l: Ledger; t: Txn; open: boolean;
           <M at="amount" />
         </span>
       </div>
-      {open ? (
+      {open || shown ? (
         <Choices
           cats={l.categories}
           guess={t.category ?? t.guess}
           onPick={(c) => {
-            if (c !== t.category) l.sortCharge(t.id, c);
+            if (c !== t.category || unconfirmed(t)) l.sortCharge(t.id, c);
             setOpen(null);
           }}
           mixed

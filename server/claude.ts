@@ -2,8 +2,9 @@
 //
 // Claude sees transactions, never documents: a payee, a short description, an amount and the kind
 // of account. Long digit runs (references, account numbers) are cut from descriptions first. When
-// Claude is sure, the category is set (Eldon can change it); when not, it's left for him to pick,
-// with Claude's guess first (kept on the charge).
+// Claude is sure, the category is set and teaches the payee (Eldon can change it). When not, the
+// charge is still filed under Claude's guess, so it counts, and the guess is kept on it: it's
+// listed for him to confirm (decided 2026-12-03).
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "./db.ts";
@@ -129,8 +130,8 @@ export async function categorise(db: Db, ask: Ask, ids?: number[]): Promise<Gues
       want.delete(g.id);
       guesses.push(g);
       if (g.sure) setCategory(db, g.id, g.category, "claude");
-      // Kept for the screen and the bot, which offer it first
-      else db.prepare("update txns set guess = ? where id = ? and category is null").run(g.category, g.id);
+      // Filed, unconfirmed: it counts, and the screen and the bot offer it first
+      else db.prepare("update txns set category = ?, category_by = 'claude', guess = ? where id = ? and category is null").run(g.category, g.category, g.id);
     }
   }
   return guesses;
