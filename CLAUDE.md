@@ -4,26 +4,42 @@ Personal finances: a platform Eldon is building with Claude to track his spendin
 
 **Status (2026-12-03):**
 - **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the OptiPlex since 2026-12-03 (on the ODROID before): parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
-- **The screen, "The Ledger", was picked and built in the design session** (`docs/design.md`), along with the bot's slip replies. Design rounds continue; it's committed but not deployed until he says so, so the running app still has the bare upload page.
+- **The screen, "The Ledger", has had six design rounds** (`docs/design.md`), along with the bot's slip replies. He's content with it for now ("ok good", 2026-12-03). It's committed but not deployed until he says so, so the running app still has the bare upload page.
 
 What it's for, what's decided and the open questions are in `docs/product.md`. Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
 
 ## Next sessions
 
-1. **More design rounds on The Ledger** (`docs/design.md`). Eldon expects to iterate on it a lot before it's deployed (2026-12-01).
-   - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.74.124.112 npm run dev:web`. He looks at `http://eldon-optiplex5060:5181/` on his desktop and phone.
-   - Writes there land in `data/design`, a copy of the live data with Claude's guesses for the 209 charges it was unsure of. `data/design/finances.before-round5.db` is that copy as it was before round 5 filed them.
-   - Round 3 added the tabs (Front page, Register, Statements, + Add), payments added on the page, uploads, and charges linked to their statement's page.
-   - Round 4 (2026-12-02) added the Guide tab, at his asking: explanations go there, not inline.
-   - Round 5 (2026-12-03), from his critiques: Claude files every charge (his decision), so the "+ unsorted" figures are gone; the Guide's how-tos. He picked Unconfirmed by section with Confirm all, Limits in figures, and the tearsheet for a category's page (`docs/design.md`).
-   - Round 6 (2026-12-03): the category page's month chart (moved from Limits, done properly) and its every-day table, three versions each. He picked Lines and Steps; the proof strip and the other versions are gone. Then, from his comments: a bar above each Unconfirmed section's name, the strip opens a category's page, finer marks on the chart's scale, and no ticker codes beside names (`docs/design.md`, "Round 6").
+1. **The big purchases page, with what he saves each month.** His next step (2026-12-03: "tomorrow we work on the new big feature"), in a new chat. Check with him that this is the feature he means.
+   - What's written: `docs/product.md`, under "Planning ahead" (the page, his idea of 2026-12-03, and the what-ifs he agreed to), "Savings" (what's left in UOB plus what goes to moomoo, worked out as what came in minus what went out) and "Investments" (moomoo).
+   - **Ask first: deploy before it, or build on `data/design`?** The docs planned the page after the first slice is deployed, since it needs what he saves each month.
+     - Recommend deploying first (step 2), so what he confirms from now on lands in the live data.
+   - **Interview before building** (the method below), one area at a time:
+     1. What he's saving toward now: a real, recent episode, and how he'd know he's on track.
+     2. Then savings per month: what counts as coming in (his salary, in the UOB download). Transfers between UOB and DBS aren't income, and no DBS data is in yet.
+   - **Then design, breadth first.** One direction is the tabled ledger book (`docs/saved/ledger-book/`, with its README), on a new tab, as he suggested when he tabled it.
 2. **Deploy, only when he says.**
    - Deploying migrates the live database (Claude's guesses, mixed payees, kept statements, and migration 4, which files each charge with a guess under it), replaces the bare page, and switches the bot to the slips.
-   - Copy Claude's guesses (`txns.guess`) from `data/design` to the live database by charge id, rather than asking the API again. Do it before the new image first opens the database, so migration 4 files them; afterwards, set `category = guess, category_by = 'claude'` where `category is null` yourself.
+   - **His confirming is only in `data/design`.** As of 2026-12-03 he had confirmed 116 charges there, and it holds 167 payee rules against 115 live. Both databases end at charge id 707, so the live one has nothing newer.
+   - So make the design database the live one, instead of copying the guesses over by id:
+     1. Stop the container.
+     2. Check that the live database's newest charge id is still 707. If it isn't, copy the newer charges across first.
+     3. Copy each database out with `vacuum into`, since the design database has a WAL. Keep the live one's copy as the backup.
+     4. Put the design copy at `/drive/finances/finances.db`.
+     5. Rebuild and start the container.
    - His two imports have no kept PDF; uploading the same downloads again on Statements links their charges and adds nothing twice.
    - Then check the slips' bars on his phone (an open question in `docs/product.md`).
-3. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
-4. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
+3. **More design rounds on The Ledger,** whenever he has comments (`docs/design.md`, which has each round and his picks).
+   - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.74.124.112 npm run dev:web`. He looks at `http://eldon-optiplex5060:5181/?today=2026-11-24` on his desktop and phone.
+   - Writes there land in `data/design`: a copy of the live data with Claude's guesses for the 209 charges it was unsure of, and his confirming since. `data/design/finances.before-round5.db` is that copy as it was before round 5 filed them.
+   - The rounds:
+     - Round 3 added the tabs, adding a payment on the page, and uploads.
+     - Round 4 added the Guide.
+     - Round 5: Claude files every charge; Unconfirmed by section, with Confirm all; Limits in figures; a page for each category.
+     - Round 6 (2026-12-03): that page's month chart (Lines) and every-day table (Steps); a bar above each Unconfirmed section; the strip opens a category's page.
+   - Three versions of a part side by side used a proof strip, which is now removed (git has `web/src/app/proof.tsx`).
+4. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
+5. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
 
 ## Running it
 
