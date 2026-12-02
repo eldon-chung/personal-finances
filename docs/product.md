@@ -11,9 +11,9 @@ Every charge is sorted the day it happens, the bot tells him what's left under e
 | | |
 | --- | --- |
 | Users | Eldon only (2026-12-01) |
-| Runs on | The ODROID first, beside its development, and the OptiPlex once that's reinstalled (2026-12-01). On the ODROID its data sits on `/drive`, under the snapshots. On the OptiPlex, the ODROID will pull it nightly |
-| Developed on | The ODROID |
-| Reached at | `https://ledger.lyena.top`, over the tailnet like his other apps (named 2026-12-01). Its own Porkbun A record points at the ODROID while the app runs there |
+| Runs on | The OptiPlex since 2026-12-03, after it was reinstalled; the ODROID before, beside its development (2026-12-01). On the OptiPlex the ODROID pulls its snapshots nightly, once the OptiPlex's ZFS pool is set up |
+| Developed on | The OptiPlex since 2026-12-03 (the ODROID before) |
+| Reached at | `https://ledger.lyena.top`, over the tailnet like his other apps (named 2026-12-01). Covered by the `*.lyena.top` wildcard, which points at the OptiPlex; its own A record, for the ODROID, is gone (2026-12-03) |
 | Devices | Day to day, the bot on his Android phone. The screens aren't settled: his other apps are used on desktop in Firefox, and the scheduler on his phone too |
 
 ## What he wants (2026-12-01)
@@ -174,7 +174,7 @@ Read from scrambled copies only (see "How the parsers get built").
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
-**From him:** samples in `~/finance-samples` on the ODROID: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`).
+**From him:** samples in `~/finance-samples` on the ODROID, copied to the OptiPlex on 2026-12-03: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`).
 
 **How the parsers get built: from scrambled copies** (decided 2026-12-01). Claude has to see a statement's layout to write its parser, but his statements stay off Anthropic's API.
 - A script on the ODROID turns each sample into text. Every digit becomes 9 and every letter a or A, except a short list of label words (Date, Description, Amount, Balance, CR).

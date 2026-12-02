@@ -2,8 +2,8 @@
 
 Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him.
 
-**Status (2026-12-01):**
-- **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the ODROID: parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
+**Status (2026-12-03):**
+- **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the OptiPlex since 2026-12-03 (on the ODROID before): parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
 - **The screen, "The Ledger", was picked and built in the design session** (`docs/design.md`), along with the bot's slip replies. Design rounds continue; it's committed but not deployed until he says so, so the running app still has the bare upload page.
 
 What it's for, what's decided and the open questions are in `docs/product.md`. Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
@@ -11,7 +11,7 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 ## Next sessions
 
 1. **More design rounds on The Ledger** (`docs/design.md`). Eldon expects to iterate on it a lot before it's deployed (2026-12-01).
-   - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.102.71.74 npm run dev:web`. He looks at `http://eldon-odroidh4:5181/` on his desktop and phone.
+   - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.74.124.112 npm run dev:web`. He looks at `http://eldon-optiplex5060:5181/` on his desktop and phone.
    - Writes there land in `data/design`, a copy of the live data with Claude's guesses for the 209 waiting charges.
    - Round 3 added the tabs (Front page, Register, Statements, + Add), the key for the "+ unsorted" figures, payments added on the page, uploads, and charges linked to their statement's page.
    - Round 4 (2026-12-02) added the Guide tab, at his asking: explanations go there, not inline. He's adding critiques of round 3 and 4.
@@ -27,22 +27,22 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 
 | What | How |
 | --- | --- |
-| Tests and types | `npm test`, `npm run typecheck`. Node 26 is in `~/.local` on the ODROID (not a system package) |
+| Tests and types | `npm test`, `npm run typecheck`. Node 26 (v26.14.0) is in `~/.local` on the OptiPlex, copied from the ODROID's (not a system package; `~/.local/bin` is on the login shell's `PATH`) |
 | Development server | `npm run dev:server` on `127.0.0.1:3102`, data in `data/` (gitignored). The bot stays off (`BOT=off`) so it never competes with the running app for Telegram's updates. The design session ran it on a copy of the live data: `DATA_DIR=data/design` |
-| The screen | `WEB_HOST=100.102.71.74 npm run dev:web` serves it on the tailnet at `http://eldon-odroidh4:5181/`, proxying `/api` to the development server, so he can look from his desktop or phone. `?dry` keeps changes in memory (for screenshots), and `?today=2026-11-24` is the dev clock. `npm run build` builds it into `web/dist`, which the app serves when `WEB_DIST` is set (the image does) |
-| Screenshots | In Firefox, his browser, through `puppeteer-core` with `/usr/bin/firefox` (WebDriver BiDi). Install it in the session's scratchpad, not the repo |
+| The screen | `WEB_HOST=100.74.124.112 npm run dev:web` serves it on the tailnet at `http://eldon-optiplex5060:5181/`, proxying `/api` to the development server, so he can look from his desktop or phone. `?dry` keeps changes in memory (for screenshots), and `?today=2026-11-24` is the dev clock. `npm run build` builds it into `web/dist`, which the app serves when `WEB_DIST` is set (the image does) |
+| Screenshots | In Firefox, his browser, through `puppeteer-core` with `/usr/bin/firefox` (WebDriver BiDi). Install it in the session's scratchpad, not the repo. **The OptiPlex has no Firefox yet** (2026-12-03): Eldon runs `sudo apt install --no-install-recommends firefox-esr` |
 | His real documents | `node tools/check.ts FILE...` runs the parsers and prints only counts and pass/fail; `node tools/import.ts DB FILE...` imports, printing counts. Line numbers they print match the scrambled copy's |
-| The running app | `sg docker -c "docker compose -f deploy/compose.yml up -d --build"` (this shell isn't in the `docker` group; `sg` is). Data in `/drive/finances` (dataset `drive/apps/finances`), port `127.0.0.1:8098`, Caddy's site `ledger.lyena.top`. Keys in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (`tools/bot-chat.ts` finds it), `ANTHROPIC_API_KEY` (his first lasts 30 days: **renew by 2026-12-31**), `PAGE_URL`. Check with `curl -s https://ledger.lyena.top/api/health` |
-| One-time box setup | `deploy/odroid-setup.sh`, run by Eldon with `sudo`: the dataset and the Caddy site |
+| The running app | `docker compose -f deploy/compose.yml up -d --build` (`eldon` is in the `docker` group). **Without `--build` until he says to deploy:** the running image is `finances:local` from 2026-12-01 22:00, moved as is from the ODROID; rebuilding from `main` would deploy The Ledger. Data in `/drive/finances` (on the SSD until the OptiPlex's ZFS pool is set up, then the dataset `data/finances`; nas-docs' `plans/optiplex-zfs-backups-and-ledger.md`), port `127.0.0.1:8098`, Caddy's site `ledger.lyena.top`. Keys in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (`tools/bot-chat.ts` finds it), `ANTHROPIC_API_KEY` (his first lasts 30 days: **renew by 2026-12-31**), `PAGE_URL`. Check with `curl -s https://ledger.lyena.top/api/health` |
+| One-time box setup | In nas-docs: `optiplex/scripts/add-ledger-site.sh` (the Caddy site, `/drive/finances`) and `setup-zfs-and-backups.sh` (the dataset). The ODROID's old `deploy/odroid-setup.sh` is gone; git has it |
 
 ## Where it lives
 
 | What | Where |
 | --- | --- |
 | Repo | `eldon-chung/personal-finances` (private), cloned at `~/Code/personal-finances` |
-| Developed on | `eldon-odroidh4` |
-| Runs on | `eldon-odroidh4` until the OptiPlex is reinstalled, then `eldon-optiplex5060`: the OptiPlex runs the apps and the ODROID stores (Eldon, 2026-12-01). Moving means copying `/drive/finances` |
-| Backups | On the ODROID: `sanoid` snapshots `drive/apps/finances`, and the app writes a daily copy of its database into `/drive/finances/backups`. On the OptiPlex, later: the ODROID pulls its data nightly into `/drive/backups` |
+| Developed on | `eldon-optiplex5060` since 2026-12-03 (`eldon-odroidh4` before; its checkout there is stale) |
+| Runs on | `eldon-optiplex5060` since 2026-12-03: the OptiPlex runs the apps and the ODROID stores (Eldon, 2026-12-01). Before, on `eldon-odroidh4` |
+| Backups | The app writes a daily copy of its database into `/drive/finances/backups`. Once the OptiPlex's ZFS pool is set up (planned 2026-12-04): `sanoid` snapshots `data/finances` there, and the ODROID pulls the snapshots nightly into `drive/backups/optiplex/finances`. The ODROID's old dataset `drive/apps/finances` keeps the data as of 2026-12-03 until Eldon deletes it |
 
 How both servers are set up, and their rules, are in `~/Code/nas-docs` (read its `CLAUDE.md` before deploying anything, or touching either server).
 

@@ -1,5 +1,5 @@
 # The running app: `docker compose -f deploy/compose.yml up -d --build`.
-# On the ODROID until the OptiPlex is reinstalled (docs/product.md). Caddy proxies the app's
+# On the OptiPlex since 2026-12-03 (on the ODROID before). Caddy proxies the app's
 # name to 127.0.0.1:8098. Keys come from ../.env (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
 # ANTHROPIC_API_KEY, PAGE_URL).
 name: finances
@@ -22,5 +22,5 @@ services:
       # localhost only: Docker-published ports skip UFW
       - "127.0.0.1:8098:8098"
     volumes:
-      # The database and its daily copies, on the ZFS dataset drive/apps/finances (snapshotted by sanoid)
+      # The database and its daily copies; the OptiPlex's ZFS dataset data/finances once it's set up (sanoid)
       - /drive/finances:/data
