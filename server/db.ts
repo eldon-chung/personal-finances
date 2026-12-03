@@ -148,6 +148,11 @@ const SCHEMA = [
     ('goal', 'Wet vacuum', 200000, null, 1),
     ('goal', 'Washing machine', 200000, null, 2);
   `,
+  // 6: an account's balance as its download states it, on the day the download ends (DBS's export
+  // gives one; UOB's has a running balance on every line instead)
+  `
+  alter table imports add column balance integer;
+  `,
 ];
 
 export type Db = DatabaseSync;

@@ -533,7 +533,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           title="Savings"
           stacked
           spec={
-            <Spec caption="From the Savings page" marks={{ left: 1, pace: 2, want: 3, cell: 4, due: 5, full: 6, fullat: 7, rest: 8 }}>
+            <Spec caption="From the Savings page" marks={{ left: 1, pace: 2, want: 3, cell: 4, due: 5, pool: 6, full: 7, fullat: 8, rest: 9 }}>
               <Calendar p={plan} />
               <Turned p={plan} />
               <StepsKey />
@@ -542,20 +542,21 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
         >
           <Notes
             items={[
-              { n: 1, text: "What stayed in UOB in the month: what came in, less what you spent, less moomoo. It's what fills the pots.", wide: true },
-              { n: 2, text: "Months no bank statement covers yet are worked out at your pace, in italics: the average left in UOB over the last three months that have one.", wide: true },
-              { n: 3, text: "What each pot is for, and a set-aside's month: it's needed then every year." },
+              { n: 1, text: "What stayed in the banks in the month: what came in, less what you spent (PayLah through DBS too), less moomoo. It's what fills the pots.", wide: true },
+              { n: 2, text: "Months no bank statement covers yet are worked out at your pace, in italics: the average left in the banks over the last three months that both banks' downloads cover.", wide: true },
+              { n: 3, text: "What a set-aside is for, and its month: it's needed then every year." },
               { n: 4, text: "What's in it at the month's end, and what went in. Shaded in four steps of how full." },
               { n: 5, text: "Red underneath: the month a set-aside is needed. It's taken as spent then, and fills again for the next year." },
-              { n: 6, text: "The month it fills. A goal's months after that are blank." },
-              { n: 7, text: "When each is full at this pace, or how short it falls.", wide: true },
-              { n: 8, text: "What's left in the month after the pots.", wide: true },
+              { n: 6, text: "The pool for your goals: what's left after the set-asides, up to what the goals cost together." },
+              { n: 7, text: "Ready: from this month the pool covers its price. Buy any that's ready, in any order; the rest move on." },
+              { n: 8, text: "When each is ready at this pace, or how short a set-aside falls. The pool's: when it covers them all.", wide: true },
+              { n: 9, text: "What's left in the month after the pots.", wide: true },
               { term: "Set aside", text: "first: each takes a slice every month, sized to be ready by its month. A month that leaves less is shared between them." },
-              { term: "Saving for", text: "from what's left after, one goal at a time, in order." },
+              { term: "Saving for", text: "one pool, from what's left after. A goal is ready once the pool covers it; once it covers them all, the rest isn't set aside." },
               { text: "A month you spend more than came in puts nothing in, and takes nothing out." },
-              { term: "Below:", text: "what you kept each month a bank statement covers, and the UOB balance at the last one, split into set aside, saving for and not set aside." },
-              { term: "Pots,", text: "at the foot: change a name or an amount and it's saved when you leave it. A set-aside's month; a goal's order (↑ Move up); Remove, tapped twice; a new one on the last line." },
-              { text: "On the phone: months down, pots across." },
+              { term: "Below:", text: "what you kept each month the downloads cover, and the banks' balances after them, split into set aside, saving for and not set aside." },
+              { term: "Pots,", text: "at the foot: change a name or an amount and it's saved when you leave it. A set-aside's month; Remove, tapped twice; a new one on the last line." },
+              { text: "On the phone: months down; the set-asides and the pool across, and the goals that become ready that month." },
             ]}
           />
         </Part>
@@ -651,14 +652,16 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           <dd>What the last three months had spent by this day of the month.</dd>
           <dt>Heading for</dt>
           <dd>Where this month ends if the rest goes as the last three did.</dd>
-          <dt>Left in UOB</dt>
+          <dt>Left in the banks</dt>
           <dd>What came in in a month, less what was spent, less moomoo.</dd>
           <dt>At your pace</dt>
-          <dd>Worked out from the average left in UOB over the last three months a bank statement covers.</dd>
+          <dd>Worked out from the average left in the banks over the last three months the downloads cover.</dd>
           <dt>Set aside</dt>
           <dd>Money for something that comes round every year, such as a trip. It fills first.</dd>
           <dt>Saving for</dt>
-          <dd>A goal, such as the wet vacuum. Goals fill from what's left, in order.</dd>
+          <dd>Goals, such as the wet vacuum, sharing one pool filled from what's left.</dd>
+          <dt>Ready</dt>
+          <dd>A goal the pool covers: buy it whenever you like.</dd>
         </dl>
       </Part>
     </div>

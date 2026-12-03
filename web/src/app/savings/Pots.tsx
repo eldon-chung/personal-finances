@@ -1,11 +1,12 @@
 // The pots, set on the page: each one's name, what's wanted, and for a set-aside the month it's
-// needed every year; the goals in the order they fill. A change is saved on leaving the field,
-// as the limits are. Removing takes two taps, as removing an entry does.
+// needed every year. The goals share one pool, so they have no order: beside each, the month the
+// pool covers it. A change is saved on leaving the field, as the limits are. Removing takes two
+// taps, as removing an entry does.
 
 import "./savings.css";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Field } from "../Limits.tsx";
-import { goals, MONTHS, setAsides, type Plan, type PotActions, type PotKind, type PotState } from "./plan.ts";
+import { goals, monYear, MONTHS, setAsides, type Plan, type PotActions, type PotKind, type PotState } from "./plan.ts";
 
 const monthOfYear = (x: PotState) => (x.due ? Number(x.due.slice(5, 7)) : 6);
 
@@ -52,7 +53,7 @@ function Remove({ onRemove }: { onRemove: () => void }) {
   );
 }
 
-function Row({ x, first, act }: { x: PotState; first: boolean; act: PotActions }) {
+function Row({ x, act }: { x: PotState; act: PotActions }) {
   return (
     <div className="sv-edit-row">
       <Name value={x.name} onSet={(name) => act.change(x.key, { name })} />
@@ -60,12 +61,8 @@ function Row({ x, first, act }: { x: PotState; first: boolean; act: PotActions }
       <span className="sv-edit-by">
         {x.kind === "set-aside" ? (
           <MonthPick value={monthOfYear(x)} onSet={(month) => act.change(x.key, { month })} />
-        ) : first ? (
-          <span className="sv-edit-first">First</span>
         ) : (
-          <button className="bs-link" onClick={() => act.up(x.key)} title="Fill this one before the one above">
-            ↑ Move up
-          </button>
+          <span className="sv-edit-first">{x.full ? `${x.fullProjected ? "" : "Since "}${monYear(x.full)}` : "Not at this pace"}</span>
         )}
       </span>
       <span className="sv-edit-x">
@@ -97,7 +94,7 @@ function Adding({ kind, act, typed }: { kind: PotKind; act: PotActions; typed?: 
         <span>$</span>
         <input inputMode="decimal" aria-label="Wanted" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={enter} />
       </label>
-      <span className="sv-edit-by">{kind === "set-aside" ? <MonthPick value={month} onSet={setMonth} /> : <span className="sv-edit-first">Last</span>}</span>
+      <span className="sv-edit-by">{kind === "set-aside" ? <MonthPick value={month} onSet={setMonth} /> : null}</span>
       <span className="sv-edit-x">
         <button className="bs-link" disabled={!ready} onClick={() => void add()}>
           Add
@@ -112,7 +109,7 @@ export function Pots({ p, act, only, typed }: { p: Plan; act: PotActions; only?:
   const groups = (
     [
       ["set-aside", "Set aside", "Every year, filled first", "By", setAsides(p)],
-      ["goal", "Saving for", "From what's left, in this order", "Order", goals(p)],
+      ["goal", "Saving for", "One pool, from what's left", "Ready", goals(p)],
     ] as [PotKind, string, string, string, PotState[]][]
   ).filter(([kind]) => !only || kind === only);
   return (
@@ -131,8 +128,8 @@ export function Pots({ p, act, only, typed }: { p: Plan; act: PotActions; only?:
             <span>{by}</span>
             <span />
           </div>
-          {xs.map((x, i) => (
-            <Row key={x.key} x={x} first={i === 0} act={act} />
+          {xs.map((x) => (
+            <Row key={x.key} x={x} act={act} />
           ))}
           <Adding kind={kind} act={act} typed={typed} />
         </div>
@@ -142,4 +139,4 @@ export function Pots({ p, act, only, typed }: { p: Plan; act: PotActions; only?:
 }
 
 /** For the Guide's shots: changes go nowhere. */
-export const noActions: PotActions = { add: async () => false, change: () => {}, up: () => {}, remove: () => {} };
+export const noActions: PotActions = { add: async () => false, change: () => {}, remove: () => {} };

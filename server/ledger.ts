@@ -338,8 +338,8 @@ export function importDbs(db: Db, h: DbsHistory, file?: StatementFile): ImportRe
     const dates = h.lines.map((l) => l.date).sort();
     const importId = Number(
       db
-        .prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known, file, name) values ('bank-download', ?, ?, ?, 0, 0, 0, ?, ?)")
-        .run(bankId, dates[0] ?? null, h.asOf ?? dates.at(-1) ?? null, file?.sha ?? null, file?.name ?? null).lastInsertRowid,
+        .prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known, file, name, balance) values ('bank-download', ?, ?, ?, 0, 0, 0, ?, ?, ?)")
+        .run(bankId, dates[0] ?? null, h.asOf ?? dates.at(-1) ?? null, file?.sha ?? null, file?.name ?? null, h.asOf ? h.balance : null).lastInsertRowid,
     );
     db.prepare("insert into payee_mixed (payee_key) values (?) on conflict do nothing").run(payeeKey(PAYLAH));
     const res: ImportResult = { importId, added: 0, matched: 0, known: 0, addedIds: [] };

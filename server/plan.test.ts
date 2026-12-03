@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb, type Db } from "./db.ts";
-import { addMonths, addPot, bankBalance, changePot, monthsBetween, monthsSaved, nextAfter, plan, planSettings, potProblem, potUp, removePot, type PlanSettings } from "./plan.ts";
+import { addMonths, addPot, bankBalance, bankBalances, changePot, monthsBetween, monthsSaved, nextAfter, plan, planSettings, potProblem, removePot, type PlanSettings } from "./plan.ts";
 
 // Every figure here is made up.
 
@@ -32,7 +32,7 @@ const SETTINGS: PlanSettings = {
   setAsides: [{ key: "trip", name: "Trip", target: 120_000, due: "2027-03", every: 12 }],
   goals: [
     { key: "a", name: "First", target: 50_000 },
-    { key: "b", name: "Second", target: 50_000 },
+    { key: "b", name: "Second", target: 90_000 },
   ],
 };
 
@@ -70,19 +70,23 @@ test("with two banks, a month is whole only when both downloads cover it", () =>
   assert.deepEqual(monthsSaved(d).map((m) => m.full), [false, true]);
 });
 
-test("set-asides fill first, by a slice to be ready on time; then the goals, in order", () => {
+test("set-asides fill first, by a slice to be ready on time; the rest fills the goals' pool", () => {
   const d = db();
   month(d, "2026-10", 3000, 2000, 0); // $1,000 left
   bankImport(d, "2026-10-01", "2026-10-31");
   const p = plan(d, SETTINGS);
-  const oct = p.schedule[0]!;
-  // $1,200 over Oct–Mar is $200 a month; the rest goes to the first goal, then the second.
-  assert.equal(oct.projected, false);
-  assert.deepEqual(oct.put, { trip: 20000, a: 50000, b: 30000 });
-  assert.equal(oct.rest, 0);
+  const [oct, nov] = p.schedule;
+  // $1,200 over Oct–Mar is $200 a month; the other $800 goes in the pool.
+  assert.equal(oct!.projected, false);
+  assert.deepEqual([oct!.put, oct!.toPool, oct!.pool, oct!.rest], [{ trip: 20000 }, 80000, 80000, 0]);
+  // $800 covers the $500 goal but not the $900 one: either can be bought, in no set order.
+  assert.deepEqual(oct!.ready, ["a"]);
   assert.equal(p.pots.find((x) => x.key === "a")!.full, "2026-10");
-  assert.equal(p.pots.find((x) => x.key === "b")!.full, "2026-11");
-  assert.equal(p.pots.find((x) => x.key === "b")!.fullProjected, true);
+  // November, at his pace: the pool stops at what the goals cost together, $1,400.
+  assert.deepEqual([nov!.projected, nov!.toPool, nov!.pool, nov!.rest], [true, 60000, 140000, 20000]);
+  assert.deepEqual(nov!.ready, ["a", "b"]);
+  assert.deepEqual([p.pots.find((x) => x.key === "b")!.full, p.pots.find((x) => x.key === "b")!.fullProjected], ["2026-11", true]);
+  assert.deepEqual(p.pool, { saved: 80000, target: 140000, all: "2026-11", allProjected: true });
   assert.equal(p.pace, 100000);
 });
 
@@ -91,7 +95,7 @@ test("a short month shares what's left among the set-asides, and fills no goal",
   month(d, "2026-10", 3000, 2900, 0); // $100 left, less than the $200 slice
   bankImport(d, "2026-10-01", "2026-10-31");
   const p = plan(d, SETTINGS);
-  assert.deepEqual(p.schedule[0]!.put, { trip: 10000, a: 0, b: 0 });
+  assert.deepEqual([p.schedule[0]!.put, p.schedule[0]!.toPool], [{ trip: 10000 }, 0]);
   // At $100 a month the trip's $1,200 isn't there by March.
   assert.ok(p.pots.find((x) => x.key === "trip")!.short > 0);
   assert.equal(p.pots.find((x) => x.key === "a")!.full, null);
@@ -105,8 +109,8 @@ test("a month he spent more than came in fills nothing and takes nothing out", (
   const p = plan(d, SETTINGS);
   const nov = p.schedule[1]!;
   assert.equal(nov.left, -50000);
-  assert.deepEqual(nov.put, { trip: 0, a: 0, b: 0 });
-  assert.deepEqual(nov.balance, p.schedule[0]!.balance);
+  assert.deepEqual([nov.put, nov.toPool], [{ trip: 0 }, 0]);
+  assert.deepEqual([nov.balance, nov.pool], [p.schedule[0]!.balance, p.schedule[0]!.pool]);
 });
 
 test("starting after the statements: empty pots, filled at his pace", () => {
@@ -119,8 +123,8 @@ test("starting after the statements: empty pots, filled at his pace", () => {
   assert.ok(p.pots.every((x) => x.saved === 0));
   assert.ok(p.schedule.every((m) => m.projected));
   assert.equal(p.schedule[0]!.month, "2026-12");
-  // Dec–Mar is four months: $300 a month to the trip, $500 to the first goal.
-  assert.deepEqual(p.schedule[0]!.put, { trip: 30000, a: 50000, b: 0 });
+  // Dec–Mar is four months: $300 a month to the trip, $500 to the pool.
+  assert.deepEqual([p.schedule[0]!.put, p.schedule[0]!.toPool], [{ trip: 30000 }, 50000]);
 });
 
 test("a set-aside is spent when its month comes round, then starts again for next year", () => {
@@ -147,6 +151,14 @@ test("the bank balance is the day's last entry, whatever order they were stored 
   rec("z", 5000, 101000); // the day before's chain doesn't matter here
   d.prepare("update records set date = '2026-11-29' where key = 'z'").run();
   assert.deepEqual(bankBalance(d), { amount: 98000, asOf: "2026-11-30" });
+  // DBS's balance is as its export states it; the plan adds the two up.
+  d.exec(`insert into accounts (id, kind, name, last4) values (3, 'bank', 'DBS account', '0003')`);
+  d.prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known, balance) values ('bank-download', 3, '2026-11-02', '2026-12-03', 0, 0, 0, 40000)").run();
+  assert.deepEqual(bankBalances(d), [
+    { name: "UOB account", amount: 98000, asOf: "2026-11-30" },
+    { name: "DBS account", amount: 40000, asOf: "2026-12-03" },
+  ]);
+  assert.equal(plan(d, SETTINGS).balance!.amount, 138000);
 });
 
 test("his pots, as the database starts them: the trips by June 2027, then the vacuum and the washer", () => {
@@ -162,16 +174,11 @@ test("a set-aside's month comes round after the start, never in it", () => {
   assert.equal(nextAfter("2026-12", 1), "2027-01");
 });
 
-test("changing the pots: add, change, move up, remove", () => {
+test("changing the pots: add, change, remove", () => {
   const d = db();
   const id = addPot(d, "goal", { name: " Sofa ", target: 80000 });
   let s = planSettings(d);
   assert.deepEqual(s.goals.map((x) => x.name), ["Wet vacuum", "Washing machine", "Sofa"]);
-  potUp(d, id);
-  potUp(d, id);
-  potUp(d, id); // already first: nothing
-  s = planSettings(d);
-  assert.deepEqual(s.goals.map((x) => x.name), ["Sofa", "Wet vacuum", "Washing machine"]);
   const holiday = Number(s.setAsides[0]!.key);
   changePot(d, holiday, { target: 250000, month: 12 });
   s = planSettings(d);

@@ -1,4 +1,4 @@
-// Parts the broadsheet looks share: what he kept month by month, and the bank balance split.
+// The Savings tab's other parts: what he kept month by month, and the banks' balances split.
 
 import { fig } from "../util.ts";
 import { dayMon, goals, mon, setAsides, type MonthSaved, type Plan } from "./plan.ts";
@@ -8,7 +8,7 @@ const ROWS: [string, keyof MonthSaved][] = [
   ["Spent", "out"],
   ["Kept", "kept"],
   ["To moomoo", "invest"],
-  ["Left in UOB", "left"],
+  ["Left in the banks", "left"],
 ];
 
 /** The months with a bank statement, as columns, and their average: the pace the pots fill at. */
@@ -59,7 +59,7 @@ export function Kept({ p }: { p: Plan }) {
   );
 }
 
-/** The UOB balance after the last statement, split into what's spoken for and what isn't. */
+/** The banks' balances after their last downloads, split into what's spoken for and what isn't. */
 export function Bank({ p }: { p: Plan }) {
   const b = p.balance;
   if (!b) return null;
@@ -67,12 +67,20 @@ export function Bank({ p }: { p: Plan }) {
   return (
     <section className="sv-bank">
       <header className="bs-head">
-        <h2>UOB account</h2>
-        <span className="bs-head-fig num">{dayMon(b.asOf)}</span>
+        <h2>The banks</h2>
+        <span className="bs-head-fig">After their last downloads</span>
       </header>
       <table className="bs-table">
         <tbody>
-          <tr>
+          {b.accounts.map((a) => (
+            <tr key={a.name} className="sv-acct">
+              <th scope="row">
+                {a.name} <small>{dayMon(a.asOf)}</small>
+              </th>
+              <td className="num">{fig(a.amount)}</td>
+            </tr>
+          ))}
+          <tr className="sv-strong sv-sum">
             <th scope="row">Balance</th>
             <td className="num">{fig(b.amount)}</td>
           </tr>
@@ -84,7 +92,7 @@ export function Bank({ p }: { p: Plan }) {
           </tr>
           <tr>
             <th scope="row">
-              Saving for <small>{names(goals(p))}</small>
+              Saving for <small>The pool: {names(goals(p))}</small>
             </th>
             <td className="num">{fig(b.goals)}</td>
           </tr>

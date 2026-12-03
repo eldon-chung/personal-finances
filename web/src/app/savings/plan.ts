@@ -12,7 +12,6 @@ const dry = typeof location !== "undefined" && new URLSearchParams(location.sear
 export interface PotActions {
   add: (kind: PotKind, name: string, target: number, month?: number) => Promise<boolean>;
   change: (key: string, c: PotChange) => void;
-  up: (key: string) => void;
   remove: (key: string) => void;
 }
 
@@ -51,7 +50,6 @@ export function usePlan(): { plan: Plan | null; act: PotActions; problem: string
   const act: PotActions = {
     add: (kind, name, target, month) => send("POST", "/api/pots", { kind, name, target, ...(kind === "set-aside" ? { month } : {}) }),
     change: (key, c) => void send("PUT", `/api/pots/${key}`, c),
-    up: (key) => void send("POST", `/api/pots/${key}/up`, {}),
     remove: (key) => void send("DELETE", `/api/pots/${key}`),
   };
   return { plan, act, problem, dismiss: () => setProblem(null) };

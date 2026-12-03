@@ -41,7 +41,13 @@
 .ledger .sv-cal .sv-left td, .ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest td, .ledger .sv-cal .sv-rest th { font-size: 14px; }
 .ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest th { font: 500 14.5px var(--serif); color: var(--mute); }
 .ledger .sv-cal .sv-rest { border-top: 1px solid var(--ink); }
+.ledger .sv-cal tr.sv-item th { padding-left: 20px; font-size: 15.5px; }
+.ledger .sv-cal tr.sv-item td.sv-want { font-weight: 500; }
+.ledger .sv-cal td.sv-goal { vertical-align: middle; }
+.ledger .bs-table .sv-sum th, .ledger .bs-table .sv-sum td { border-top: 1px solid var(--ink); }
 .ledger .sv-turned { display: none; }
+.ledger .sv-turned .sv-turned-ready { text-align: left; font: 500 12.5px/1.25 var(--table); }
+.ledger .sv-turned td.sv-turned-ready span, .ledger .sv-turned td.sv-turned-ready b { display: block; }
 .ledger .sv-steps { margin-top: 10px; }
 
 .ledger .sv-turned .sv-c-full { font-size: 9.5px; letter-spacing: 0.04em; }
@@ -95,3 +101,4 @@
   .ledger .sv-month { font-size: 14px; max-width: 74px; }
   .ledger .sv-edit-by .bs-link { font-size: 12.5px; }
 }
+.ledger .sv-turned td.sv-turned-ready.sv-proj { font-style: italic; }

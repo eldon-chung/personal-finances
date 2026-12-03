@@ -135,6 +135,12 @@ B and C keep The Ledger's paper. Both put the kept table and the bank split unde
 - **The Guide:** a Savings part, the calendar across the page with its notes under (a "stacked" part, as the table is wide), and a how-to, "Save for something new". Words: Left in UOB, At your pace, Set aside, Saving for. The how-to's tab shot has Savings in it.
 - **The ledger book stays tabled** in `docs/saved/ledger-book/`.
 
+**One pool for the goals** (his idea, the same evening; `docs/product.md`, "Decided (2026-12-03, evening)"):
+- Under Saving for, a **Pool** row fills like a set-aside, up to what the goals cost together ("For both"), with "All ready" in its full month. Each goal's row is blank until the pool covers its price, "Ready" in the darkest step that month, then the lightest step while it stays covered. The Ready column (was Full) gives each one's month.
+- **Left in the banks**, not "Left in UOB": PayLah through DBS counts as spending now. **The banks** lists each account with its day (UOB's from its running balance, DBS's as its export states it), their total, and the split.
+- **Pots:** the goals have no order, so Move up went; beside each goal, the month it's ready.
+- **Phone:** the turned table has the set-asides, the Pool, and a Ready column naming the goals that become ready that month ("All ready" when the pool covers them all).
+
 ## The bot's replies
 
 Printed slips (picked from direction B):

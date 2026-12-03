@@ -16,7 +16,7 @@ import { parseUobStatement } from "./parse/uob-statement.ts";
 import { isDbsHistory, parseDbsHistory } from "./parse/dbs-history.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
-import { addPot, changePot, plan, potKind, potProblem, potUp, removePot, type PotChange, type PotKind } from "./plan.ts";
+import { addPot, changePot, plan, potKind, potProblem, removePot, type PotChange, type PotKind } from "./plan.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -206,13 +206,6 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     const wrong = potProblem(c, kind);
     if (wrong) return reply.code(400).send({ error: wrong });
     changePot(db, id, c);
-    return plan(db);
-  });
-
-  app.post<{ Params: { id: string } }>("/api/pots/:id/up", async (req, reply) => {
-    const id = Number(req.params.id);
-    if (!potKind(db, id)) return reply.code(404).send({ error: "No such pot." });
-    potUp(db, id);
     return plan(db);
   });
 

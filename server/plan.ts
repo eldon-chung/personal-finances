@@ -3,10 +3,11 @@
 // The rules, his (2026-12-03):
 // - What he kept in a month is what came in (salary, rebates, interest, and money received, such as
 //   friends paying him back) less what he spent. The moomoo buys count as kept, but they're the
-//   long-term pile: only what stays in UOB fills the pots.
+//   long-term pile: only what stays in the banks (UOB, DBS) fills the pots.
 // - The set-asides (the holiday, the family visit) fill first, each by a slice sized to be ready by
-//   its month. What's left fills the goals in his order (the wet vacuum, then the washing machine).
-//   Anything past that isn't set aside.
+//   its month. What's left fills one pool for his goals (the wet vacuum, the washing machine), up
+//   to what they cost together. A goal is ready ("redeemable", his word) once the pool covers its
+//   price, in no set order. Anything past the pool isn't set aside.
 // - A month he kept nothing fills nothing; nothing is taken back out.
 // - The pots start empty in his start month (December 2026). Months after the last one a bank
 //   statement covers are worked out at his pace: the average of the last three it does cover.
@@ -105,6 +106,31 @@ export function bankBalance(db: Db): { amount: number; asOf: string } | null {
   return { amount: end.balance, asOf: last.d };
 }
 
+export interface AccountBalance {
+  name: string;
+  /** Cents */
+  amount: number;
+  asOf: string;
+}
+
+/** Each bank account's latest balance: UOB's from its running balance, DBS's as its export states it. */
+export function bankBalances(db: Db): AccountBalance[] {
+  const out: AccountBalance[] = [];
+  const uob = bankBalance(db);
+  if (uob) {
+    const name = (db.prepare("select a.name from records r join txns t on t.id = r.txn_id join accounts a on a.id = t.account_id where r.source = 'bank-download' and r.balance is not null and r.date = ? limit 1").get(uob.asOf) as { name: string } | undefined)?.name;
+    out.push({ name: name ?? "UOB account", ...uob });
+  }
+  const stated = db
+    .prepare(
+      `select a.name, i.balance as amount, i.last_date as asOf from imports i join accounts a on a.id = i.account_id
+       where i.balance is not null and i.id = (select max(j.id) from imports j where j.account_id = i.account_id and j.balance is not null)
+       order by a.id`,
+    )
+    .all() as unknown as AccountBalance[];
+  return [...out, ...stated.map((r) => ({ ...r }))];
+}
+
 /* ---------- his pots, as set on the page ---------- */
 
 export type PotKind = "set-aside" | "goal";
@@ -171,31 +197,13 @@ export function removePot(db: Db, id: number) {
   db.prepare("delete from pots where id = ?").run(id);
 }
 
-/** Moves a pot one place earlier among its kind. */
-export function potUp(db: Db, id: number) {
-  const rows = db.prepare("select id, sort from pots where kind = (select kind from pots where id = ?) order by sort, id").all(id) as { id: number; sort: number }[];
-  const i = rows.findIndex((r) => r.id === id);
-  if (i <= 0) return;
-  const order = rows.map((r) => r.id);
-  [order[i - 1], order[i]] = [order[i]!, order[i - 1]!];
-  const set = db.prepare("update pots set sort = ? where id = ?");
-  db.exec("begin");
-  try {
-    order.forEach((pid, j) => set.run(j + 1, pid));
-    db.exec("commit");
-  } catch (e) {
-    db.exec("rollback");
-    throw e;
-  }
-}
-
 /* ---------- filling the pots ---------- */
 
 export interface PotState extends Pot {
   kind: "set-aside" | "goal";
-  /** Cents in it after the last month a statement covers */
+  /** Set-asides: cents in it after the last month a statement covers */
   saved: number;
-  /** The month it's full, from statements or at his pace; null if it doesn't fill at this pace */
+  /** A set-aside: the month it's full. A goal: the month the pool first covers its price. Null if not at this pace */
   full: string | null;
   fullProjected: boolean;
   /** Set-asides: cents short at the month it's needed, at his pace (0 if it's ready) */
@@ -206,12 +214,17 @@ export interface PlanMonth {
   month: string;
   /** Worked out at his pace, not from statements */
   projected: boolean;
-  /** What stayed in UOB that month (cents) */
+  /** What stayed in the banks that month (cents) */
   left: number;
-  /** Cents put in each pot */
+  /** Cents put in each set-aside */
   put: Record<string, number>;
-  /** Cents in each pot at the month's end */
+  /** Cents in each set-aside at the month's end */
   balance: Record<string, number>;
+  /** Cents put in the goals' pool, and in it at the month's end */
+  toPool: number;
+  pool: number;
+  /** The goals the pool covers at the month's end, each on its own */
+  ready: string[];
   /** Kept but not set aside */
   rest: number;
   /** Set-asides taken as spent this month: their trip came round */
@@ -223,12 +236,16 @@ export interface Plan {
   months: MonthSaved[];
   /** The last month a bank statement covers, or null */
   lastFull: string | null;
-  /** Cents a month that stayed in UOB, on average over the last three whole months; null with none */
+  /** Cents a month that stayed in the banks, on average over the last three whole months; null with none */
   pace: number | null;
   pots: PotState[];
-  /** From the start month, through the statements and on at his pace until every goal is full */
+  /** The goals' pool: cents in it after the last month a statement covers, what the goals cost
+   *  together, and the month it first covers them all */
+  pool: { saved: number; target: number; all: string | null; allProjected: boolean };
+  /** From the start month, through the statements and on at his pace until every goal is ready */
   schedule: PlanMonth[];
-  balance: { amount: number; asOf: string; setAside: number; goals: number; rest: number } | null;
+  /** Each bank account's balance, their total, and how much of it is spoken for */
+  balance: { accounts: AccountBalance[]; amount: number; setAside: number; goals: number; rest: number } | null;
 }
 
 const HORIZON = 72;
@@ -245,19 +262,21 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
     ...settings.setAsides.map((p) => ({ ...p, kind: "set-aside" as const, saved: 0, full: null, fullProjected: false, short: 0 })),
     ...settings.goals.map((p) => ({ ...p, kind: "goal" as const, saved: 0, full: null, fullProjected: false, short: 0 })),
   ];
-  const saved: Record<string, number> = Object.fromEntries(pots.map((p) => [p.key, 0]));
+  const saved: Record<string, number> = Object.fromEntries(settings.setAsides.map((p) => [p.key, 0]));
   const due: Record<string, string> = Object.fromEntries(settings.setAsides.map((p) => [p.key, p.due!]));
   const firstDue: Record<string, boolean> = Object.fromEntries(settings.setAsides.map((p) => [p.key, true]));
+  const cap = settings.goals.reduce((a, g) => a + g.target, 0);
+  const pool = { saved: 0, target: cap, all: null as string | null, allProjected: false };
+  let inPool = 0;
   const schedule: PlanMonth[] = [];
 
   const end = lastFull && lastFull >= settings.start ? lastFull : addMonths(settings.start, -1);
-  const goalsFull = () => settings.goals.every((g) => saved[g.key]! >= g.target);
   for (let i = 0; i < HORIZON; i++) {
     const month = addMonths(settings.start, i);
     const projected = month > end;
     if (projected && pace == null) break;
-    // Stop once every goal is full and each set-aside has come round once.
-    if (projected && goalsFull() && Object.values(firstDue).every((x) => !x)) break;
+    // Stop once the pool covers every goal and each set-aside has come round once.
+    if (projected && inPool >= cap && Object.values(firstDue).every((x) => !x)) break;
     const left = projected ? pace! : (byMonth.get(month)?.left ?? 0);
     let avail = Math.max(0, left);
     const put: Record<string, number> = {};
@@ -274,18 +293,20 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
       saved[p.key]! += give;
       avail -= give;
     });
-    for (const g of settings.goals) {
-      const give = Math.min(Math.max(0, g.target - saved[g.key]!), avail);
-      put[g.key] = give;
-      saved[g.key]! += give;
-      avail -= give;
-    }
+    const toPool = Math.min(Math.max(0, cap - inPool), avail);
+    inPool += toPool;
+    avail -= toPool;
 
     for (const p of pots) {
-      if (p.full == null && saved[p.key]! >= p.target) {
+      if (p.full != null) continue;
+      if (p.kind === "set-aside" ? saved[p.key]! >= p.target : inPool >= p.target) {
         p.full = month;
         p.fullProjected = projected;
       }
+    }
+    if (pool.all == null && cap > 0 && inPool >= cap) {
+      pool.all = month;
+      pool.allProjected = projected;
     }
     const balance = { ...saved };
     const used: string[] = [];
@@ -300,20 +321,25 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
       saved[p.key] = 0;
       due[p.key] = addMonths(due[p.key]!, p.every ?? 12);
     }
-    schedule.push({ month, projected, left, put, balance, rest: avail, used });
-    if (month === end) for (const p of pots) p.saved = saved[p.key]!;
+    const ready = settings.goals.filter((g) => inPool >= g.target).map((g) => g.key);
+    schedule.push({ month, projected, left, put, balance, toPool, pool: inPool, ready, rest: avail, used });
+    if (month === end) {
+      for (const p of pots) if (p.kind === "set-aside") p.saved = saved[p.key]!;
+      pool.saved = inPool;
+    }
   }
 
-  const bal = bankBalance(db);
-  const sum = (kind: PotState["kind"]) => pots.filter((p) => p.kind === kind).reduce((a, p) => a + p.saved, 0);
-  const setAside = sum("set-aside"), goals = sum("goal");
+  const accounts = bankBalances(db);
+  const setAside = pots.filter((p) => p.kind === "set-aside").reduce((a, p) => a + p.saved, 0);
+  const amount = accounts.reduce((a, b) => a + b.amount, 0);
   return {
     settings,
     months,
     lastFull,
     pace,
     pots,
+    pool,
     schedule,
-    balance: bal && { amount: bal.amount, asOf: bal.asOf, setAside, goals, rest: bal.amount - setAside - goals },
+    balance: accounts.length ? { accounts, amount, setAside, goals: pool.saved, rest: amount - setAside - pool.saved } : null,
   };
 }

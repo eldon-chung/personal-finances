@@ -196,8 +196,8 @@ export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Pla
           <Step n={1} wide text="On Savings, under Pots at the foot: its name and price on the last line of Saving for, then ↵ or Add.">
             <Pots p={plan} act={noActions} only="goal" typed={["Sofa", "800"]} />
           </Step>
-          <Step n={2} text="It fills after the goals above it. ↑ Move up to fill it sooner; the calendar shows the month it's full." />
-          <Step n={3} text="Something that comes round every year, such as a trip, goes under Set aside instead, with the month it's needed. It takes a slice every month, before the goals." />
+          <Step n={2} text="It shares the pool with your other goals. It's ready once the pool covers its price: the calendar shows the month, beside the others'." />
+          <Step n={3} text="Something that comes round every year, such as a trip, goes under Set aside instead, with the month it's needed. It takes a slice every month, before the pool." />
         </HowTo>
       ) : null}
 

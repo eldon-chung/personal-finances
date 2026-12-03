@@ -34,8 +34,8 @@ test("DBS: each top-up is a PayLah payment, interest is income, and the import c
   assert.deepEqual([interest.amount, acct(interest.account_id)], [7, { kind: "bank", name: "DBS account" }]);
   // Nothing of his reference goes into what Claude is sent.
   assert.ok(pay.every((t) => t.description === "PayLah payment"));
-  const imp = db.prepare("select source, first_date, last_date from imports").get() as { source: string; first_date: string; last_date: string };
-  assert.deepEqual({ ...imp }, { source: "bank-download", first_date: "2026-11-29", last_date: "2026-12-03" });
+  const imp = db.prepare("select source, first_date, last_date, balance from imports").get() as { source: string; first_date: string; last_date: string; balance: number };
+  assert.deepEqual({ ...imp }, { source: "bank-download", first_date: "2026-11-29", last_date: "2026-12-03", balance: 81240 });
   // The same file again adds nothing.
   const again = importDbs(db, parseDbsHistory(FILE));
   assert.deepEqual([again.added, again.matched, again.known], [0, 0, 4]);
