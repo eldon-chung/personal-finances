@@ -123,6 +123,16 @@ His worry is that his money isn't going up.
 
 **A page for the big purchases** (his idea, 2026-12-03): what he's saving toward and how far along he is, perhaps in the tabled ledger-book design (`docs/saved/ledger-book/`), as he suggested when he tabled it. It needs what he saves each month, so it's built with that, after the first slice is deployed.
 
+**The interview for the page** (2026-12-03, after The Ledger was deployed):
+- **Still the same list:** the washing machine and wet vacuum nearer, then a home and retirement.
+- **Today, "can I afford it?" means checking his UOB balance.** That one figure mixes what's set aside with what's free, so it can't say how far along a goal is.
+- **On track means watching the "piggy bank" fill** (his words). A figure of speech: the page needn't draw one.
+
+**Decided (2026-12-03):**
+- **The piggy banks fill from what he actually saves.** Each month, what he kept fills the goals, nearest first. Spending less fills them faster, and a month with nothing kept fills nothing. Offered and not picked: a set amount each month, whatever happens, and putting money in by hand.
+- **moomoo is the long-term pile.** It's in ETFs and would have to be sold to spend, so only what stays in UOB fills the near purchases. moomoo still counts in what he saves each month.
+- **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
+
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
 - and, he agreed, how soon a goal is reached if he spends less (say, food cut by $100 a month), and how many months he could live without a salary.
@@ -251,12 +261,13 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - CPF, once he has it.
 
 **Planning ahead**
-- Rough timing for the home, and the retirement age he has in mind. Built last, so this can wait.
+- Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it gets its own session, with Claude helping him work it out.
 
 **The bot**
 - Its bars are block characters (█░). Whether his phone's Telegram font draws them the same width as the slip's letters isn't checked yet.
 
 **Getting data in**
+- **Statements by the bot** (his ask, 2026-12-03): "easier, since it's easier to get on my phone". The downloads are on his phone. Sending them to the bot would put whole statements on Telegram's servers. Decided (2026-12-03): he tries the Statements tab in his phone's browser first, and the bot takes them only if that's fiddly.
 - Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
