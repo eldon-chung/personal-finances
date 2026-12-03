@@ -30,25 +30,26 @@ Chosen on 2026-12-01 from four directions on his real transactions, then a mix (
 
 ## The pages
 
-Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#statements`, `#guide/markets`).
+Tabs in the masthead, kept in the URL hash (`#register/2026-11/food`, `#savings`, `#statements`, `#guide/markets`). As deployed on 2026-12-04.
 
 - **Front page:**
   - The strip of what's left under each cap. Each opens its category's page (his ask, 2026-12-03).
   - Unconfirmed: what Claude filed unsure, by payee, in a section for each category it's filed under. Each section has its own full-width bar above its name, "All 18 as Food", all alike and joined to the name, with a clear gap above each section so a bar never reads as the end of the one before (his ask). The selected payee's section shows s. "Confirm all" at the foot keeps the rest as filed.
   - Limits: the last 3 months, the average that sets the limit, a typed limit, and this month in figures: to date, usual by now, heading for, a day, left. The figures open the category's page at its month chart.
-  - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page.
+  - Markets: months as columns, change, 3-month average, and the full months as small columns with the limit dashed. The capped three lead; the rest are tracked with no limit. A category's name or columns open its own page. What was paid from savings is apart, under All spending, which leaves it out.
 - **A category's page** (`#markets/food`; `#markets/food/month` opens it at the chart), like a paper's page for one stock. From his idea: "clicking on it navigates to a page that is a lot more detailed".
   - A quote strip: to date, limit, average, change, high and low.
   - The tearsheet: the months as columns against the limit and average, red over the limit, with the largest charges beside them.
   - The month day by day: this month's running total against the last three and the limit, each month drawn its own way and labelled at its end, with a table of each one's figure by any day (hover, or tap and drag). The scale has a figure every round step and finer marks between, like a ruler (his ask). Lines, his pick of round 6's three.
   - Every day: a row for each month, a cell for each day. Hover a day to preview it; tap it for only that day's charges under the table, as the Register's rows (to check or move one), with ‹ › or the arrow keys to step through days, and Close, Esc or a second tap to go back (his ask, 2026-12-03). Steps, his pick of round 6's three.
   - Its payees by month, with change and share: "shows where my spending went".
-- **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov").
-- **Statements:** upload UOB's downloads (button or drop), each with a result line, then every statement imported.
+- **Register:** a month's charges by day. Each shows its category (tap to change) and where it came from: "Statement p.3" opens the kept PDF at that page, "Text" is UOB's SMS, "Bot", and "Added" is entered on the page. Payments are added at the top, typed as on the bot ("12.50 chicken rice", "4.20 kopi cash"), with the day in words ("fri", "24 nov"). From savings is the last category: picked, the row stays open to say which pot paid ("Paid from savings", below).
+- **Savings:** the months ahead as a calendar (set-asides, then the goals' pool and each goal's ready month), Kept, The banks, and Pots at the foot, where he sets them. The phone turns the calendar: months down. See "Savings, round 1" below.
+- **Statements:** upload UOB's PDFs and DBS's transaction history (.tsv or .csv), by button or drop, each with a result line, then every statement imported.
 - **Guide:** how to use each page, and how to read it. Explanations live here, not on the pages: "instead of adding more explainers inline on the main site, perhaps have a tab that explains it … not a tutorial but a guide or manual page" (Eldon, 2026-12-02).
-  - **How-tos first** (his ask, 2026-12-03: "a 'tutorial' explaining step by step on how to do something, along with screenshots"): confirm what Claude filed, move a charge, add a cash or PayLah payment, set a limit, upload a statement. Each step has a shot of the page at that moment. The shots are the pages' own components, drawn inert on his figures (`web/src/app/HowTo.tsx`), so they never go stale and no image of his data is committed.
+  - **How-tos first** (his ask, 2026-12-03: "a 'tutorial' explaining step by step on how to do something, along with screenshots"): confirm what Claude filed, move a charge, add a cash or PayLah payment, set a limit, save for something new, pay for something from savings, upload a statement. Each step has a shot of the page at that moment. The shots are the pages' own components, drawn inert on his figures (`web/src/app/HowTo.tsx`), so they never go stale and no image of his data is committed.
   - Each part is a specimen cut from the page beside short numbered notes, like a paper's annotated graphic. The specimens are the pages' own components on his data, so they can't drift from the page: a component puts `<M at="chg"/>` where the Guide may point, and the mark shows only inside a specimen (`web/src/app/marks.tsx`).
-  - Reading parts: the strip, Unconfirmed (with the keys), Limits, Markets, a category's page, Register, adding a payment (what typed lines and days read as), Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
+  - Reading parts: the strip, Unconfirmed (with the keys), Limits, Markets, a category's page, Register, adding a payment (what typed lines and days read as), Savings, Statements, the bot (its real slips, from `server/bot-text.ts`), and Words.
   - When a page changes, change its Guide part in the same commit.
 
 **Confirming** is keyboard-first, like the media manager's Triage, which he loved:
@@ -141,7 +142,7 @@ B and C keep The Ledger's paper. Both put the kept table and the bank split unde
 - **Pots:** the goals have no order, so Move up went; beside each goal, the month it's ready.
 - **Phone:** the turned table has the set-asides, the Pool, and a Ready column naming the goals that become ready that month ("All ready" when the pool covers them all).
 
-**Paid from savings** (his decision, "Any charge"; built the same evening):
+**Paid from savings** (his decision, "Any charge"; built the same evening, deployed 2026-12-04 with the rest of Savings):
 - **Register:** From savings is the last category. Picking it keeps the row open, with a **Paid from** row under the categories: The pool (the default), each set-aside, and "Bought:" each goal not yet bought. The row then reads "From savings" with the pot in small italics. In a category's Register, the row stays while it's open, though it no longer matches.
 - **Phone:** the chosen pot stays in its place under "Paid from" (the categories' chosen one still goes to the top as "Filed:").
 - **Savings:** "−… paid", in italics, under what went in, in the pot that paid. A bought goal reads "Bought" in the darkest step that month and is blank after; its Ready column says "Bought Dec 2026", as Pots does. The Pool's wanted figure and its shading go by the goals still to buy ("For the washing machine"). The phone's Ready column names "Bought: …" in italics.

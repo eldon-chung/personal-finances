@@ -150,7 +150,7 @@ His worry is that his money isn't going up.
 - the piggy banks, the vacuum then the washing machine, filling from what's left, with when each fills at his current pace;
 - his UOB balance split into set aside, in the piggy banks and free.
 
-Not in it: marking trips on the bot (well before mid-year), DBS (once its statement is in), the what-ifs, and the long term.
+Not in it: marking trips on the bot (well before mid-year), DBS (once its statement is in), the what-ifs, and the long term. Since added (2026-12-03, deployed 2026-12-04): DBS, the goals' pool, and paying from savings.
 
 **How the page works it out** (Claude's rules, 2026-12-03; for him to check, in `server/plan.ts`):
 - **Came in:** income (salary, interest, card rebates) and money received, such as friends paying him back. Paybacks aren't matched to their charges yet, so they count here.
@@ -295,7 +295,7 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Spending**
 - The wishlist's amount and wait.
-- Transfers between UOB and DBS shouldn't count as spending or income; no DBS data is in yet. Settled (2026-12-01): refunds come off their category's spending, paying the card is a transfer on both sides, and the moomoo debit is investing.
+- Transfers between UOB and DBS shouldn't count as spending or income. His DBS download (September to early December) has none, so how one looks on each side is still to see. Settled (2026-12-01): refunds come off their category's spending, paying the card is a transfer on both sides, and the moomoo debit is investing.
 
 **Net worth**
 - CPF, once he has it.
@@ -303,6 +303,7 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 **Planning ahead**
 - Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it waits for the planner session (above).
 - Paying from savings (built 2026-12-03): whether picking the pot on the Register is enough, or the bot should ask which pot too.
+- Marking a trip by its dates on the bot (decided 2026-12-03, above) isn't built. Meanwhile a trip's charges can be filed From savings, paid from its set-aside, one by one. Whether he still wants the dates.
 - A bought goal stays on the list as "Bought". Removing it puts what it paid back on the pool. Whether bought goals should drop off on their own after a while.
 
 **The bot**
@@ -310,17 +311,20 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Getting data in**
 - **Statements by the bot** (his ask, 2026-12-03): "easier, since it's easier to get on my phone". The downloads are on his phone. Sending them to the bot would put whole statements on Telegram's servers. Decided (2026-12-03): he tries the Statements tab in his phone's browser first, and the bot takes them only if that's fiddly.
-- Documents so far: the UOB card and bank downloads, a DBS statement (to come), PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
+- Documents so far: the UOB card and bank downloads, DBS's transaction history (read since 2026-12-03), his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later. Not yet read: the payslip and moomoo's statement.
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
-- PayLah runs off DBS (2026-12-03). How its payments show on the DBS statement, and how that meets what he logs on the bot, needs a DBS statement to see.
-- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He put one in `~/finance-samples` (`dbs-statement.pdf`, 2026-12-03), but it holds only pictures of its pages: a web PDF tool (jsPDF) made it, and there's no text in it, so neither the scrambler nor a parser can read it. Claude hasn't opened it. Then he sent DBS's own export (2026-12-03): digibank's transaction history as tab-separated text (`transaction_history_….tsv`; the `.xlsx` he sent first is the same rows, opened in a spreadsheet app). He sent it from his phone through the Claude app, which beats moving files phone → desktop → OptiPlex. It might come as CSV in future. What it shows:
+- **DBS, answered (2026-12-03; built, deployed 2026-12-04).** PayLah runs off DBS. DBS statements are needed for what he saves each month to be right (he agreed, 2026-12-03). He put one in `~/finance-samples` (`dbs-statement.pdf`, 2026-12-03), but it holds only pictures of its pages: a web PDF tool (jsPDF) made it, and there's no text in it, so neither the scrambler nor a parser can read it. Claude hasn't opened it. Then he sent DBS's own export (2026-12-03): digibank's transaction history as tab-separated text (`transaction_history_….tsv`; the `.xlsx` he sent first is the same rows, opened in a spreadsheet app). He sent it from his phone through the Claude app, which beats moving files phone → desktop → OptiPlex. It might come as CSV in future. What it shows:
 - **PayLah payments show on DBS only as top-ups into his own wallet**, each with the amount and the day: not who he paid. 56 from September to early December; none were logged on the bot, so none were in the Ledger.
 - **DBS's interest** comes in monthly.
 - **No transfers from UOB** into DBS in that time.
 - Decided (2026-12-03): **each top-up comes in as a PayLah payment**, which Claude files by its best guess and lists under Unconfirmed for him to confirm or move. From then on he logs PayLah on the bot ("12.50 chicken rice"), and the download matches it, name and all. Offered and not picked: one PayLah category with no sorting, and leaving PayLah out.
 
 **Insurance claims**
-- His answers (2026-12-03): **physio, psych and therapy**, claimed through his **employer's benefit**, which pays back **by bank transfer, a GIRO credit**. Still open: which part hurts most (finding receipts, filling the claim, or knowing what's been paid), and how he claims today (a portal? an app?).
-- Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
-- Tracking what he might claim (his ask, 2026-12-03): which charges count (clinics, dental, physio?), whether he marks them or Claude suggests them, and how a payout comes back: to UOB or DBS, or on the payslip as the health-benefit line.
+- His answers (2026-12-03): **physio, psych and therapy**, claimed through his **employer's benefit**, which pays back **by bank transfer, a GIRO credit**.
+- Still open, for the interview:
+  - How he claims today: a portal, an app, a form? What a claim needs.
+  - Which part hurts most: collecting receipts, filling the claim, or knowing what's been paid.
+  - Whether he marks the charges he could claim, or Claude suggests them (from Health, say).
+  - Which bank the GIRO credit lands in, and how it reads, so a payout can meet its charges.
+  - Any other insurers or claims beyond the employer's benefit.
