@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb, type Db } from "./db.ts";
-import { addMonths, bankBalance, monthsBetween, monthsSaved, plan, type PlanSettings } from "./plan.ts";
+import { addMonths, addPot, bankBalance, changePot, monthsBetween, monthsSaved, nextAfter, plan, planSettings, potProblem, potUp, removePot, type PlanSettings } from "./plan.ts";
 
 // Every figure here is made up.
 
@@ -138,4 +138,46 @@ test("the bank balance is the day's last entry, whatever order they were stored 
   rec("z", 5000, 101000); // the day before's chain doesn't matter here
   d.prepare("update records set date = '2026-11-29' where key = 'z'").run();
   assert.deepEqual(bankBalance(d), { amount: 98000, asOf: "2026-11-30" });
+});
+
+test("his pots, as the database starts them: the trips by June 2027, then the vacuum and the washer", () => {
+  const s = planSettings(db());
+  assert.equal(s.start, "2026-12");
+  assert.deepEqual(s.setAsides.map((x) => [x.name, x.target, x.due]), [["Holiday", 300000, "2027-06"], ["Family visit", 300000, "2027-06"]]);
+  assert.deepEqual(s.goals.map((x) => [x.name, x.target]), [["Wet vacuum", 200000], ["Washing machine", 200000]]);
+});
+
+test("a set-aside's month comes round after the start, never in it", () => {
+  assert.equal(nextAfter("2026-12", 6), "2027-06");
+  assert.equal(nextAfter("2026-12", 12), "2027-12");
+  assert.equal(nextAfter("2026-12", 1), "2027-01");
+});
+
+test("changing the pots: add, change, move up, remove", () => {
+  const d = db();
+  const id = addPot(d, "goal", { name: " Sofa ", target: 80000 });
+  let s = planSettings(d);
+  assert.deepEqual(s.goals.map((x) => x.name), ["Wet vacuum", "Washing machine", "Sofa"]);
+  potUp(d, id);
+  potUp(d, id);
+  potUp(d, id); // already first: nothing
+  s = planSettings(d);
+  assert.deepEqual(s.goals.map((x) => x.name), ["Sofa", "Wet vacuum", "Washing machine"]);
+  const holiday = Number(s.setAsides[0]!.key);
+  changePot(d, holiday, { target: 250000, month: 12 });
+  s = planSettings(d);
+  assert.deepEqual([s.setAsides[0]!.target, s.setAsides[0]!.due], [250000, "2027-12"]);
+  removePot(d, id);
+  assert.deepEqual(planSettings(d).goals.map((x) => x.name), ["Wet vacuum", "Washing machine"]);
+  const trip = addPot(d, "set-aside", { name: "Wedding", target: 100000, month: 9 });
+  assert.equal(planSettings(d).setAsides.find((x) => x.key === String(trip))!.due, "2027-09");
+});
+
+test("what a change can't be", () => {
+  assert.equal(potProblem({ name: "  " }), "Give it a name, up to 40 letters.");
+  assert.equal(potProblem({ target: 12.5 }), "The amount is whole cents, up to $1,000,000.");
+  assert.equal(potProblem({ target: -1 }), "The amount is whole cents, up to $1,000,000.");
+  assert.equal(potProblem({ month: 6 }, "goal"), "A set-aside's month is 1 to 12.");
+  assert.equal(potProblem({ month: 13 }, "set-aside"), "A set-aside's month is 1 to 12.");
+  assert.equal(potProblem({ name: "Sofa", target: 0, month: 6 }, "set-aside"), null);
 });

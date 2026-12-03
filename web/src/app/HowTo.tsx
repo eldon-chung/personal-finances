@@ -12,12 +12,15 @@ import { Row } from "./Register.tsx";
 import { Result } from "./Statements.tsx";
 import { Marked, Mk } from "./marks.tsx";
 import { capped, fig, readLine, shownMonths } from "./util.ts";
+import { Pots, noActions } from "./savings/Pots.tsx";
+import type { Plan } from "./savings/plan.ts";
 
 export const HOWTOS: [string, string][] = [
   ["confirm", "Confirm what Claude filed"],
   ["move", "Move a charge"],
   ["add", "Add a cash or PayLah payment"],
   ["limit", "Set a limit"],
+  ["save", "Save for something new"],
   ["upload", "Upload a statement"],
 ];
 
@@ -51,7 +54,7 @@ function HowTo({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-export function HowTos({ l, today }: { l: Ledger; today: string }) {
+export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Plan | null }) {
   const cats = l.categories;
   const nameOf = (k: string | null | undefined) => cats.find((c) => c.key === k)?.name ?? "";
 
@@ -151,6 +154,7 @@ export function HowTos({ l, today }: { l: Ledger; today: string }) {
           <nav className="bs-tabs bs-shot-tabs">
             <span>Front page</span>
             <span>Register</span>
+            <span>Savings</span>
             <span>Statements</span>
             <span>Guide</span>
             <span className="bs-tab-add on">+ Add</span>
@@ -184,6 +188,16 @@ export function HowTos({ l, today }: { l: Ledger; today: string }) {
           </Step>
           <Step n={2} text="Or type your own under Limit, and press ↵. Clear it for none." />
           <Step n={3} text="The bot's slips and the strip under the masthead count down from it." />
+        </HowTo>
+      ) : null}
+
+      {plan ? (
+        <HowTo id="save" title="Save for something new">
+          <Step n={1} wide text="On Savings, under Pots at the foot: its name and price on the last line of Saving for, then ↵ or Add.">
+            <Pots p={plan} act={noActions} only="goal" typed={["Sofa", "800"]} />
+          </Step>
+          <Step n={2} text="It fills after the goals above it. ↑ Move up to fill it sooner; the calendar shows the month it's full." />
+          <Step n={3} text="Something that comes round every year, such as a trip, goes under Set aside instead, with the month it's needed. It takes a slice every month, before the goals." />
         </HowTo>
       ) : null}
 

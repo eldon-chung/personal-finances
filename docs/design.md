@@ -125,8 +125,15 @@ B and C keep The Ledger's paper. Both put the kept table and the bank split unde
 
 **Round 1's notes:**
 - **The tab bar:** with a sixth tab, "Front page" reads "Front" on a phone, and the tabs are 13px there.
-- **No Guide part yet.** It comes with the look he picks, in the same commit.
-- **The proof strip is scaffolding** (`web/src/app/savings/proof.tsx`), as round 5's was. It goes, with `?from=` on `/api/plan`, once he's picked.
+- The Guide part came with the pick (below).
+- The proof strip was scaffolding, as round 5's was, and went with the pick (git has `web/src/app/savings/proof.tsx`, `Book.tsx`, `book.css` and `Appeal.tsx`).
+
+**His pick: C, Schedule** ("i think shcedule looks the best actually", 2026-12-03), over the recommended ledger book. Built properly the same day:
+- **The page:** the forward calendar, then Kept and the UOB account side by side, then **Pots** at the foot, where he sets them. The pots are in the database now (table `pots`), not in code.
+- **Pots:** a name and an amount, saved on leaving the field as Limits' are; a set-aside's month (a select); a goal's order (↑ Move up); Remove in two taps, as the Register's; a new one on each group's last line. On a phone the four columns tighten, and the names keep their full width.
+- **The phone's turned table** gives the pots' whole names, wrapped, with the amount and "by Jun" under each. It marks Full too.
+- **The Guide:** a Savings part, the calendar across the page with its notes under (a "stacked" part, as the table is wide), and a how-to, "Save for something new". Words: Left in UOB, At your pace, Set aside, Saving for. The how-to's tab shot has Savings in it.
+- **The ledger book stays tabled** in `docs/saved/ledger-book/`.
 
 ## The bot's replies
 

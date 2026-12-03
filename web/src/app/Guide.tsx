@@ -18,6 +18,8 @@ import { Row } from "./Register.tsx";
 import { Result } from "./Statements.tsx";
 import { Marked, Mk } from "./marks.tsx";
 import { capped, dayOf, fig, readDay, readLine, shownMonths, tracked } from "./util.ts";
+import { Calendar, StepsKey, Turned } from "./savings/Schedule.tsx";
+import { usePlan } from "./savings/plan.ts";
 
 const PARTS: [string, string][] = [
   ["strip", "The strip"],
@@ -27,6 +29,7 @@ const PARTS: [string, string][] = [
   ["category", "A category's page"],
   ["register", "Register"],
   ["add", "Adding a payment"],
+  ["savings", "Savings"],
   ["statements", "Statements"],
   ["bot", "The bot"],
   ["words", "Words"],
@@ -50,13 +53,14 @@ function Notes({ items }: { items: Note[] }) {
   );
 }
 
-function Part({ id, title, spec, children }: { id: string; title: string; spec?: ReactNode; children: ReactNode }) {
+/** stacked: the specimen across the page, the notes under it (a wide table). */
+function Part({ id, title, spec, stacked = false, children }: { id: string; title: string; spec?: ReactNode; stacked?: boolean; children: ReactNode }) {
   return (
     <section className="bs-guide-part" id={`guide-${id}`}>
       <header className="bs-head">
         <h2>{title}</h2>
       </header>
-      <div className={"bs-guide-body" + (spec ? "" : " solo")}>
+      <div className={"bs-guide-body" + (spec ? "" : " solo") + (stacked ? " stacked" : "")}>
         {spec ? <div className="bs-guide-spec">{spec}</div> : null}
         <div className="bs-guide-notes">{children}</div>
       </div>
@@ -80,6 +84,7 @@ const K = ({ children }: { children: ReactNode }) => <kbd className="bs-k">{chil
 const noop = () => {};
 
 export function Guide({ l, today }: { l: Ledger; today: string }) {
+  const { plan } = usePlan();
   const cats = l.categories;
   const nameOf = (k: string | null | undefined) => cats.find((c) => c.key === k)?.name ?? "";
   const { day, days } = dayOf(l, today);
@@ -172,7 +177,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
         </div>
       </nav>
 
-      <HowTos l={l} today={today} />
+      <HowTos l={l} today={today} plan={plan} />
 
       <Part
         id="strip"
@@ -522,6 +527,40 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
         />
       </Part>
 
+      {plan ? (
+        <Part
+          id="savings"
+          title="Savings"
+          stacked
+          spec={
+            <Spec caption="From the Savings page" marks={{ left: 1, pace: 2, want: 3, cell: 4, due: 5, full: 6, fullat: 7, rest: 8 }}>
+              <Calendar p={plan} />
+              <Turned p={plan} />
+              <StepsKey />
+            </Spec>
+          }
+        >
+          <Notes
+            items={[
+              { n: 1, text: "What stayed in UOB in the month: what came in, less what you spent, less moomoo. It's what fills the pots.", wide: true },
+              { n: 2, text: "Months no bank statement covers yet are worked out at your pace, in italics: the average left in UOB over the last three months that have one.", wide: true },
+              { n: 3, text: "What each pot is for, and a set-aside's month: it's needed then every year." },
+              { n: 4, text: "What's in it at the month's end, and what went in. Shaded in four steps of how full." },
+              { n: 5, text: "Red underneath: the month a set-aside is needed. It's taken as spent then, and fills again for the next year." },
+              { n: 6, text: "The month it fills. A goal's months after that are blank." },
+              { n: 7, text: "When each is full at this pace, or how short it falls.", wide: true },
+              { n: 8, text: "What's left in the month after the pots.", wide: true },
+              { term: "Set aside", text: "first: each takes a slice every month, sized to be ready by its month. A month that leaves less is shared between them." },
+              { term: "Saving for", text: "from what's left after, one goal at a time, in order." },
+              { text: "A month you spend more than came in puts nothing in, and takes nothing out." },
+              { term: "Below:", text: "what you kept each month a bank statement covers, and the UOB balance at the last one, split into set aside, saving for and not set aside." },
+              { term: "Pots,", text: "at the foot: change a name or an amount and it's saved when you leave it. A set-aside's month; a goal's order (↑ Move up); Remove, tapped twice; a new one on the last line." },
+              { text: "On the phone: months down, pots across." },
+            ]}
+          />
+        </Part>
+      ) : null}
+
       <Part
         id="statements"
         title="Statements"
@@ -611,6 +650,14 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           <dd>What the last three months had spent by this day of the month.</dd>
           <dt>Heading for</dt>
           <dd>Where this month ends if the rest goes as the last three did.</dd>
+          <dt>Left in UOB</dt>
+          <dd>What came in in a month, less what was spent, less moomoo.</dd>
+          <dt>At your pace</dt>
+          <dd>Worked out from the average left in UOB over the last three months a bank statement covers.</dd>
+          <dt>Set aside</dt>
+          <dd>Money for something that comes round every year, such as a trip. It fills first.</dd>
+          <dt>Saving for</dt>
+          <dd>A goal, such as the wet vacuum. Goals fill from what's left, in order.</dd>
         </dl>
       </Part>
     </div>

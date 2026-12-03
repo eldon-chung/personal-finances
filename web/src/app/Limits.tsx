@@ -9,13 +9,14 @@ import { capped, dayOf, fig } from "./util.ts";
 import { pace, type Pace } from "./series.ts";
 import { M } from "./marks.tsx";
 
-function Field({ value, placeholder, onSet }: { value: number | null; placeholder: number | null; onSet: (cents: number | null) => void }) {
+/** Whole dollars, set on leaving it. Cleared: null, unless it must have a figure (then it goes back). */
+export function Field({ value, placeholder, onSet, label, required = false }: { value: number | null; placeholder: number | null; onSet: (cents: number | null) => void; label?: string; required?: boolean }) {
   const show = (v: number | null) => (v == null ? "" : String(Math.round(v / 100)));
   const [text, setText] = useState(show(value));
   useEffect(() => setText(show(value)), [value]);
   const commit = () => {
     const t = text.replace(/[$,\s]/g, "");
-    if (!t) return onSet(null);
+    if (!t) return required ? setText(show(value)) : onSet(null);
     const n = Number(t);
     if (Number.isFinite(n) && n >= 0) onSet(Math.round(n * 100));
     else setText(show(value));
@@ -25,6 +26,7 @@ function Field({ value, placeholder, onSet }: { value: number | null; placeholde
       <span>$</span>
       <input
         inputMode="decimal"
+        aria-label={label}
         value={text}
         placeholder={placeholder == null ? "" : String(Math.round(placeholder / 100))}
         onChange={(e) => setText(e.target.value)}

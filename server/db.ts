@@ -125,6 +125,29 @@ const SCHEMA = [
   update txns set category = guess, category_by = 'claude'
   where category is null and guess is not null and kind in ('spend', 'refund');
   `,
+  // 5: the pots on the Savings tab (docs/product.md, "Planning ahead"), set on the page. The
+  // set-asides come round every year in their month and fill first; the goals fill after, in
+  // order. His, as of 2026-12-03: a trip and a family visit at $3k each by June, then the wet
+  // vacuum and the washing machine at about $2k.
+  `
+  create table pots (
+    id integer primary key,
+    kind text not null check (kind in ('set-aside', 'goal')),
+    name text not null,
+    target integer not null check (target >= 0),
+    -- set-asides: the month of the year it's needed (1-12)
+    month integer check (month between 1 and 12),
+    sort integer not null,
+    at text not null default (datetime('now')),
+    check ((kind = 'set-aside') = (month is not null))
+  );
+
+  insert into pots (kind, name, target, month, sort) values
+    ('set-aside', 'Holiday', 300000, 6, 1),
+    ('set-aside', 'Family visit', 300000, 6, 2),
+    ('goal', 'Wet vacuum', 200000, null, 1),
+    ('goal', 'Washing machine', 200000, null, 2);
+  `,
 ];
 
 export type Db = DatabaseSync;

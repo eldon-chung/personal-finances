@@ -1,5 +1,5 @@
-/* The Savings tab: B (Appeal) and C (Schedule) in the paper's own type and rules, and the proof
-   strip that compares the looks (temporary). A's book has its own sheet (book.css). */
+/* The Savings tab: the forward calendar (Schedule) in the paper's own type and rules, and the pots
+   set at its foot. */
 
 .ledger .sv { padding-bottom: 40px; }
 .ledger .sv-wait { margin: 40px 0; color: var(--mute); }
@@ -14,39 +14,7 @@
 .ledger .sv-two > :first-child { padding-right: 24px; border-right: 1px solid var(--rule); }
 .ledger .sv-two > :last-child { padding-left: 24px; }
 
-/* ---------- B · Appeal ---------- */
-
-.ledger .sv-totals { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; }
-.ledger .sv-group:first-child { padding-right: 24px; border-right: 1px solid var(--rule); }
-.ledger .sv-group:last-child { padding-left: 24px; }
-.ledger .sv-tubes { display: flex; justify-content: space-around; gap: 12px; padding-top: 10px; }
-.ledger .sv-tube { margin: 0; display: flex; flex-direction: column; align-items: center; width: 190px; }
-.ledger .sv-tube figcaption { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-bottom: 6px; }
-.ledger .sv-tube figcaption b { font: 650 19px/1.2 var(--serif); font-variation-settings: "opsz" 30; }
-.ledger .sv-tube-fig { font: 500 13.5px var(--table); color: var(--mute); }
-.ledger .sv-tube-now { font: 700 26px/1.1 var(--table); color: var(--ink); margin-right: 3px; }
-.ledger .sv-tube-by { font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--red); }
-.ledger .sv-tube svg { display: block; overflow: visible; }
-.ledger .sv-tube .sv-tk { stroke: var(--ink); stroke-width: 1; }
-.ledger .sv-tube .sv-tk-m { stroke: var(--rule); stroke-width: 1; }
-.ledger .sv-tube .sv-tk-l { font: 500 11.5px var(--table); fill: var(--mute); font-variant-numeric: tabular-nums; }
-.ledger .sv-tube .sv-ink { fill: var(--ink); }
-.ledger .sv-tube .sv-empty { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
-.ledger .sv-tube .sv-hatch { stroke: var(--ink); stroke-width: 1.3; }
-.ledger .sv-tube .sv-glass { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.ledger .sv-tube .sv-target { stroke: var(--ink); stroke-width: 3; }
-.ledger .sv-tube .sv-mon { font: 600 12px var(--table); fill: var(--ink); }
-.ledger .sv-tube .sv-proj .sv-mon { font-style: italic; font-weight: 500; fill: var(--mute); }
-.ledger .sv-tube-foot { margin-top: 8px; font: 650 14px var(--table); border-top: 1px solid var(--ink); padding-top: 4px; min-width: 150px; text-align: center; }
-.ledger .sv-tube-foot.sv-proj { font-weight: 550; }
-.ledger .sv-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; font: 500 12.5px var(--table); color: var(--mute); }
-.ledger .sv-key { gap: 6px 18px; }
-.ledger .sv-key-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ledger .sv-key-ink, .ledger .sv-key-hatch { display: inline-block; width: 14px; height: 14px; }
-.ledger .sv-key-ink { background: var(--ink); }
-.ledger .sv-key-hatch { background: repeating-linear-gradient(45deg, var(--ink) 0 1.3px, transparent 1.3px 3.5px); box-shadow: inset 0 0 0 1px var(--ink); }
-
-/* ---------- C · Schedule ---------- */
+/* ---------- the calendar ---------- */
 
 .ledger .sv-sched { margin-top: 18px; }
 .ledger .sv-cal { margin-top: 4px; }
@@ -76,40 +44,54 @@
 .ledger .sv-turned { display: none; }
 .ledger .sv-steps { margin-top: 10px; }
 
-/* ---------- the proof strip: the looks, side by side (temporary) ---------- */
+.ledger .sv-turned .sv-c-full { font-size: 9.5px; letter-spacing: 0.04em; }
+.ledger .sv-turned-name { display: block; white-space: normal; line-height: 1.15; }
 
-.ledger .bs-proof {
-  position: fixed; right: 16px; bottom: 16px; z-index: 30; max-width: calc(100vw - 32px);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 7px 12px 7px 0;
-  background: var(--paper); border: 1px solid var(--ink); border-top-width: 3px;
-  font: 500 12.5px var(--table);
+/* ---------- the pots, set here ---------- */
+
+.ledger .sv-pots { margin-top: 34px; max-width: 760px; }
+.ledger .sv-edit + .sv-edit { margin-top: 18px; }
+.ledger .sv-edit-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 120px 128px 72px; gap: 0 14px; align-items: baseline;
+  padding: 7px 0 6px; border-bottom: 1px dotted var(--rule);
 }
-.ledger .bs-proof.shut { padding: 7px 0; }
-.ledger .bs-proof-tag { align-self: stretch; padding: 0 12px !important; font: 700 12px var(--table) !important; letter-spacing: 0.08em; text-transform: uppercase; border-right: 1px solid var(--rule) !important; }
-.ledger .bs-proof.shut .bs-proof-tag { border-right: 0 !important; }
-.ledger .bs-proof-part { display: flex; align-items: baseline; }
-.ledger .bs-proof-name { margin-right: 6px; color: var(--mute); }
-.ledger .bs-proof-part button { padding: 3px 7px 2px; margin-left: -1px; border: 1px solid var(--rule); }
-.ledger .bs-proof-part button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.ledger .bs-proof-look { margin-left: 5px; }
-.ledger .bs-proof-part button > .bs-proof-look:only-child { margin-left: 0; }
+.ledger .sv-edit-head { font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--mute); border-bottom: 1px solid var(--ink); padding: 2px 0 3px; }
+.ledger .sv-edit-head small { font-size: 11.5px; text-transform: none; letter-spacing: 0; font-weight: 500; font-style: italic; color: var(--faint); margin-left: 6px; }
+.ledger .sv-edit-head .r { text-align: right; }
+.ledger .sv-name {
+  width: 100%; min-width: 0; font: 600 16px var(--serif); color: var(--ink); background: transparent;
+  border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 1px 2px; outline: none;
+}
+@media (hover: hover) { .ledger .sv-name:hover { border-bottom-color: var(--rule); } }
+.ledger .sv-name:focus { background: var(--band); border-bottom-color: var(--ink); }
+.ledger .sv-name::placeholder { color: var(--faint); font-weight: 500; font-style: italic; }
+.ledger .sv-edit-add .sv-name { border-bottom-color: var(--rule); }
+.ledger .sv-edit-add .bs-field input { font-weight: 600; }
+.ledger .sv-month {
+  font: 600 14.5px var(--table); color: var(--ink); background: transparent; border: 0; border-bottom: 2px solid var(--ink);
+  border-radius: 0; padding: 0 2px 1px; outline: none;
+}
+.ledger .sv-month:focus { background: var(--band); }
+.ledger .sv-edit-first { font: italic 500 14px var(--table); color: var(--mute); }
+.ledger .sv-edit-x { text-align: right; }
+.ledger .sv-edit-x .bs-link:disabled { color: var(--faint); text-decoration: none; cursor: default; }
 
 @media (max-width: 760px) {
   .ledger .sv-two { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .ledger .sv-two > :first-child { padding-right: 0; border-right: 0; }
   .ledger .sv-two > :last-child { padding-left: 0; }
-  .ledger .sv-totals { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .ledger .sv-group:first-child { padding-right: 0; border-right: 0; }
-  .ledger .sv-group:last-child { padding-left: 0; }
-  .ledger .sv-tubes { justify-content: space-between; gap: 0; }
-  .ledger .sv-tube { width: 50%; }
-  .ledger .sv-tube svg { width: 128px; height: auto; }
-  .ledger .sv-tube-now { font-size: 22px; }
   .ledger .sv-wide { display: none; }
   .ledger .sv-turned { display: table; }
   .ledger .sv-turned td.sv-c { min-width: 0; padding: 7px 6px 6px; font-weight: 650; }
   .ledger .sv-turned thead th small { display: block; }
-  .ledger .bs-proof { left: 8px; right: 8px; bottom: 8px; max-width: none; padding-left: 10px; gap: 6px 14px; }
-  .ledger .bs-proof-tag { padding-left: 0 !important; }
-  .ledger .bs-proof-part:first-of-type .bs-proof-look { display: none; }
+  .ledger .sv-turned thead th { vertical-align: bottom; }
+  .ledger .sv-edit-row { grid-template-columns: minmax(0, 1fr) 60px 74px 44px; gap: 0 6px; }
+  .ledger .sv-edit-head { grid-template-columns: minmax(0, 1fr) 60px 124px; }
+  .ledger .sv-edit-head > :last-child { display: none; }
+  .ledger .sv-edit-head small { display: block; margin-left: 0; }
+  .ledger .sv-name { font-size: 16px; padding: 1px 0; }
+  .ledger .sv-edit-row .bs-field { gap: 2px; }
+  .ledger .sv-edit-row .bs-field input { width: 48px; font-size: 16px; padding: 0 1px 1px; }
+  .ledger .sv-month { font-size: 14px; max-width: 74px; }
+  .ledger .sv-edit-by .bs-link { font-size: 12.5px; }
 }

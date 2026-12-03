@@ -15,7 +15,7 @@ import {
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
-import { PLAN, plan } from "./plan.ts";
+import { addPot, changePot, plan, potKind, potProblem, potUp, removePot, type PotChange, type PotKind } from "./plan.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -171,12 +171,43 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     return { id: r.importId, kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
   });
 
-  /** What he kept each month and what it fills: the set-asides, then his goals. ?from=2026-10 starts
-   *  the pots in another month, to preview them with something in (the design round's proof strip). */
-  app.get<{ Querystring: { from?: string } }>("/api/plan", async (req, reply) => {
-    const from = req.query.from;
-    if (from != null && !MONTH.test(from)) return reply.code(400).send({ error: "Try a month like 2026-10." });
-    return plan(db, from ? { ...PLAN, start: from } : PLAN);
+  /** What he kept each month and what it fills: the set-asides, then his goals. */
+  app.get("/api/plan", async () => plan(db));
+
+  // His pots, set on the Savings tab. Each change answers with the plan as it now stands.
+  app.post<{ Body: { kind: PotKind; name: string; target: number; month?: number } }>("/api/pots", async (req, reply) => {
+    const b = req.body ?? ({} as never);
+    if (b.kind !== "set-aside" && b.kind !== "goal") return reply.code(400).send({ error: "A set-aside or a goal." });
+    if (b.name === undefined || b.target === undefined) return reply.code(400).send({ error: "Give it a name and an amount." });
+    const wrong = potProblem(b, b.kind);
+    if (wrong) return reply.code(400).send({ error: wrong });
+    addPot(db, b.kind, b);
+    return plan(db);
+  });
+
+  app.put<{ Params: { id: string }; Body: PotChange }>("/api/pots/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const kind = potKind(db, id);
+    if (!kind) return reply.code(404).send({ error: "No such pot." });
+    const c = req.body ?? {};
+    const wrong = potProblem(c, kind);
+    if (wrong) return reply.code(400).send({ error: wrong });
+    changePot(db, id, c);
+    return plan(db);
+  });
+
+  app.post<{ Params: { id: string } }>("/api/pots/:id/up", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!potKind(db, id)) return reply.code(404).send({ error: "No such pot." });
+    potUp(db, id);
+    return plan(db);
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/pots/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!potKind(db, id)) return reply.code(404).send({ error: "No such pot." });
+    removePot(db, id);
+    return plan(db);
   });
 
   /** What's waiting to be sorted, by payee. */

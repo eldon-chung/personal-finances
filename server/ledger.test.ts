@@ -282,7 +282,7 @@ test("opening a database from before: Claude's guesses are filed, unconfirmed", 
     const id = text(db, cardText("30.00", "05/11/26", "TANGS AT VIVOCITY")).txnId;
     // As it was before: a guess, no category
     db.prepare("update txns set category = null, category_by = null, guess = 'discretionary' where id = ?").run(id);
-    db.exec("pragma user_version = 3");
+    db.exec("drop table pots; pragma user_version = 3");
     db.close();
     db = openDb(path);
     const t = txns(db).find((x) => x.id === id)!;

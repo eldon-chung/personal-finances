@@ -100,12 +100,3 @@ export function Bank({ p }: { p: Plan }) {
     </section>
   );
 }
-
-/** Round steps for a scale from 0 to max: about five figures, and finer marks between. */
-export function scaleSteps(max: number): { step: number; minor: number } {
-  const dollars = max / 100;
-  for (const s of [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000]) {
-    if (dollars / s <= 7) return { step: s * 100, minor: (s >= 500 ? s / 5 : s / 2) * 100 };
-  }
-  return { step: 20000 * 100, minor: 5000 * 100 };
-}

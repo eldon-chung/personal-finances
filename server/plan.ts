@@ -12,6 +12,7 @@
 //   statement covers are worked out at his pace: the average of the last three it does cover.
 //
 // A set-aside comes round every year: at its month the money is taken as spent on the trip.
+// His pots are kept in the database (table pots) and set on the Savings tab.
 
 import type { Db } from "./db.ts";
 
@@ -32,18 +33,8 @@ export interface PlanSettings {
   goals: Pot[];
 }
 
-/** His, as of 2026-12-03. The trips' $3k may turn out to be for both together (to ask). */
-export const PLAN: PlanSettings = {
-  start: "2026-12",
-  setAsides: [
-    { key: "holiday", name: "Holiday", target: 300_000, due: "2027-06", every: 12 },
-    { key: "family", name: "Family visit", target: 300_000, due: "2027-06", every: 12 },
-  ],
-  goals: [
-    { key: "vacuum", name: "Wet vacuum", target: 200_000 },
-    { key: "washer", name: "Washing machine", target: 200_000 },
-  ],
-};
+/** The pots fill from what he saves from December 2026 on (his choice, 2026-12-03). */
+export const START = "2026-12";
 
 export interface MonthSaved {
   month: string;
@@ -111,6 +102,90 @@ export function bankBalance(db: Db): { amount: number; asOf: string } | null {
   return { amount: end.balance, asOf: last.d };
 }
 
+/* ---------- his pots, as set on the page ---------- */
+
+export type PotKind = "set-aside" | "goal";
+
+interface PotRow {
+  id: number;
+  kind: PotKind;
+  name: string;
+  target: number;
+  month: number | null;
+}
+
+/** The first time a month of the year comes round after the start month. */
+export function nextAfter(start: string, monthOfYear: number): string {
+  for (let i = 1; ; i++) {
+    const m = addMonths(start, i);
+    if (Number(m.slice(5, 7)) === monthOfYear) return m;
+  }
+}
+
+/** His pots, in order: set-asides by the month after the start that each first comes round. */
+export function planSettings(db: Db, start = START): PlanSettings {
+  const rows = db.prepare("select id, kind, name, target, month from pots order by sort, id").all() as unknown as PotRow[];
+  return {
+    start,
+    setAsides: rows.filter((r) => r.kind === "set-aside").map((r) => ({ key: String(r.id), name: r.name, target: r.target, due: nextAfter(start, r.month!), every: 12 })),
+    goals: rows.filter((r) => r.kind === "goal").map((r) => ({ key: String(r.id), name: r.name, target: r.target })),
+  };
+}
+
+export interface PotChange {
+  name?: string;
+  /** Cents */
+  target?: number;
+  /** Set-asides: the month of the year it's needed (1–12) */
+  month?: number;
+}
+
+/** What's wrong with a change, in his words, or null. */
+export function potProblem(c: PotChange, kind?: PotKind): string | null {
+  if (c.name !== undefined && (typeof c.name !== "string" || !c.name.trim() || c.name.trim().length > 40)) return "Give it a name, up to 40 letters.";
+  if (c.target !== undefined && !(Number.isInteger(c.target) && c.target >= 0 && c.target <= 100_000_000)) return "The amount is whole cents, up to $1,000,000.";
+  if (c.month !== undefined && (kind !== "set-aside" || !(Number.isInteger(c.month) && c.month >= 1 && c.month <= 12))) return "A set-aside's month is 1 to 12.";
+  return null;
+}
+
+export function addPot(db: Db, kind: PotKind, c: Required<Pick<PotChange, "name" | "target">> & { month?: number }): number {
+  const { next } = db.prepare("select coalesce(max(sort), 0) + 1 as next from pots where kind = ?").get(kind) as { next: number };
+  const r = db.prepare("insert into pots (kind, name, target, month, sort) values (?, ?, ?, ?, ?)").run(kind, c.name.trim(), c.target, kind === "set-aside" ? (c.month ?? 6) : null, next);
+  return Number(r.lastInsertRowid);
+}
+
+export function potKind(db: Db, id: number): PotKind | null {
+  return ((db.prepare("select kind from pots where id = ?").get(id) as { kind: PotKind } | undefined)?.kind) ?? null;
+}
+
+export function changePot(db: Db, id: number, c: PotChange) {
+  if (c.name !== undefined) db.prepare("update pots set name = ?, at = datetime('now') where id = ?").run(c.name.trim(), id);
+  if (c.target !== undefined) db.prepare("update pots set target = ?, at = datetime('now') where id = ?").run(c.target, id);
+  if (c.month !== undefined) db.prepare("update pots set month = ?, at = datetime('now') where id = ?").run(c.month, id);
+}
+
+export function removePot(db: Db, id: number) {
+  db.prepare("delete from pots where id = ?").run(id);
+}
+
+/** Moves a pot one place earlier among its kind. */
+export function potUp(db: Db, id: number) {
+  const rows = db.prepare("select id, sort from pots where kind = (select kind from pots where id = ?) order by sort, id").all(id) as { id: number; sort: number }[];
+  const i = rows.findIndex((r) => r.id === id);
+  if (i <= 0) return;
+  const order = rows.map((r) => r.id);
+  [order[i - 1], order[i]] = [order[i]!, order[i - 1]!];
+  const set = db.prepare("update pots set sort = ? where id = ?");
+  db.exec("begin");
+  try {
+    order.forEach((pid, j) => set.run(j + 1, pid));
+    db.exec("commit");
+  } catch (e) {
+    db.exec("rollback");
+    throw e;
+  }
+}
+
 /* ---------- filling the pots ---------- */
 
 export interface PotState extends Pot {
@@ -155,7 +230,7 @@ export interface Plan {
 
 const HORIZON = 72;
 
-export function plan(db: Db, settings: PlanSettings = PLAN): Plan {
+export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
   const months = monthsSaved(db);
   const whole = months.filter((m) => m.full);
   const lastFull = whole.at(-1)?.month ?? null;

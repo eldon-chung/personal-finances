@@ -409,6 +409,9 @@
 .ledger .bs-guide-spec { padding-right: 24px; border-right: 1px solid var(--rule); min-width: 0; }
 .ledger .bs-guide-notes { padding-left: 24px; min-width: 0; }
 .ledger .bs-guide-body.solo .bs-guide-notes { padding-left: 0; }
+.ledger .bs-guide-body.stacked { grid-template-columns: minmax(0, 1fr); }
+.ledger .bs-guide-body.stacked .bs-guide-spec { padding: 0 0 14px; border-right: 0; }
+.ledger .bs-guide-body.stacked .bs-guide-notes { padding-left: 0; max-width: 760px; }
 
 .ledger .bs-spec { margin: 0; padding: 10px 14px 14px; background: var(--band); }
 .ledger .bs-spec figcaption { font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--mute); margin-bottom: 8px; }

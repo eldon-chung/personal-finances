@@ -135,11 +135,12 @@ His worry is that his money isn't going up.
   1. **The wet vacuum, about $2k,** first: it "would save me time cleaning the house".
   2. **The washing machine, about $2k** (a Miele he's eyeing), "not soon". Now a nice-to-have: "i dont really need/want it right now".
 - **Holidays and obligatory family visits need money set aside too** (he remembered, 2026-12-03), like income tax. One holiday and one family visit a year, each at mid-year or year-end.
-- **The trips: "maybe 3k for the trip?"** (2026-12-03). Whether that's each or both together is still to ask.
+- **The trips: $3k each** ("maybe 3k for the trip?", then "it's 3k separately", 2026-12-03).
 - **The set-asides fill first** (2026-12-03): the holiday and the family visit each take a slice of what he saves every month, sized to be ready when due. What's left fills the vacuum, then the washing machine, so a want never eats into an obligation. Offered and not picked: one queue in an order he sets.
 - **The piggy banks start from zero in December** (2026-12-03): only what he saves from now on fills them. Offered and not picked: from today's UOB balance (Claude's recommendation), or an amount he picks.
 - **A trip is marked by its dates on the bot** ("trip 12–19 Mar"; "sounds good to me", 2026-12-03). Charges in those days, except fixed costs, come out of the holiday money instead of food or discretionary. Offered and not picked: a Holidays category he files into one by one.
-- **The look:** he thinks the tabled ledger book "thematically" fits this page (2026-12-03), as he'd suggested when he tabled it.
+- **The look:** he thought the tabled ledger book "thematically" fits this page (2026-12-03), as he'd suggested when he tabled it. Shown three looks on his figures, he picked the forward calendar instead: "i think shcedule looks the best actually" (2026-12-03; `docs/design.md`, "Savings, round 1").
+- **He sets the pots on the page** (built 2026-12-03, with the look): their names and amounts, a set-aside's month, the goals' order, adding and removing. Setting them on the bot can follow if he wants it.
 - **Can a discretionary buy come out of a piggy bank?** He asked (2026-12-03): "if i make discretionary spends should/could we alos draw from the piggy bank?" It partly happens already: the goals fill from what's left after spending, so an extra dollar spent is a dollar not put in that month. Still open: taking from what's already in.
 - **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
 
@@ -160,6 +161,8 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 - **Not yet counted:** transfers from UOB to DBS count as spending until DBS's statements are in.
 
 **Claude as his finance planner** (his idea, 2026-12-03): "run the strategies by me so i can be more informed on what options there are available, and we can try to bake that into the platform as well". Not advice: Claude lays out the options, he decides, and what he picks gets built in. It needs a deep dive, in a session of its own when he's free. It covers the long term above.
+
+**Buying from a pot isn't handled yet** (Claude, 2026-12-03). At his pace the wet vacuum is full in January. When he buys it, its price counts as that month's spending, in whatever category it's filed, and nothing says it came out of the pot. A needed purchase shouldn't count against discretionary (above). The fix is to mark a charge as paid from a pot: the pot gives up that amount, and the charge stays out of the month's spending and the caps. That is the same thing as his question about drawing a discretionary buy from a pot, so one answer covers both.
 
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
@@ -183,7 +186,9 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 
 **A backlog on the bot** (2026-12-01). He logs feature ideas and friction on the bot when they come up. Next time he opens Claude in a terminal, Claude works through the backlog. Or he opens Claude and says it straight away.
 
-## Later: insurance claims
+## Insurance claims
+
+**Nearer now** (2026-12-03): "speaking of pay me back we need a way to track things i might claim insurance for". So, before the receipts and forms: knowing which charges he could claim, which he has claimed, and what's been paid out. Not started; it needs its own interview (the questions are under "Open questions").
 
 Far out, but he really wants it (2026-12-01). He files insurance claims regularly, and it's "a huge pain point". He wants to upload receipts, such as those for his regular medical visits, and have the platform make claiming easier. He expects it to be a pain to build too.
 
@@ -290,8 +295,7 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Planning ahead**
 - Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it waits for the planner session (above).
-- Whether a discretionary buy can come out of what's already in a piggy bank (his question, 2026-12-03).
-- The trips' $3k: each, or both together.
+- Whether a discretionary buy can come out of what's already in a piggy bank (his question, 2026-12-03). The same answer settles buying a goal from its pot (above).
 
 **The bot**
 - Its bars are block characters (█░). Whether his phone's Telegram font draws them the same width as the slip's letters isn't checked yet.
@@ -302,7 +306,8 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
 - PayLah runs off DBS (2026-12-03). How its payments show on the DBS statement, and how that meets what he logs on the bot, needs a DBS statement to see.
-- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He'll put one in `~/finance-samples` "when i get home, not soon". No DBS sample is on either server yet (checked 2026-12-03), so there's no parser.
+- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He put one in `~/finance-samples` (`dbs-statement.pdf`, 2026-12-03), but it holds only pictures of its pages: a web PDF tool (jsPDF) made it, and there's no text in it, so neither the scrambler nor a parser can read it. Claude hasn't opened it. Needed: DBS's own download, a PDF with text, or a CSV of the transactions if digibank offers one.
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
+- Tracking what he might claim (his ask, 2026-12-03): which charges count (clinics, dental, physio?), whether he marks them or Claude suggests them, and how a payout comes back: to UOB or DBS, or on the payslip as the health-benefit line.
