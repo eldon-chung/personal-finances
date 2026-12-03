@@ -1,13 +1,15 @@
 // Runs the parsers on Eldon's real documents and prints only counts, pass or fail, and line
 // numbers (to look up in the scrambled copy). Never any text, amount or name from a document.
 //
-// Usage: node tools/check.ts FILE...   (PDF downloads from UOB, or .txt files of UOB's texts)
+// Usage: node tools/check.ts FILE...   (PDF downloads from UOB, DBS's .tsv or .csv export, or .txt
+// files of UOB's texts)
 
 import { readFile } from "node:fs/promises";
 import { balanceBreaks, parseUobStatement } from "../server/parse/uob-statement.ts";
 import { parseUobTexts } from "../server/parse/uob-sms.ts";
 import { daysBetween, pdfText } from "../server/parse/text.ts";
 import type { Statement } from "../server/parse/uob-statement.ts";
+import { isDbsHistory, parseDbsHistory } from "../server/parse/dbs-history.ts";
 
 const read: Statement[] = [];
 
@@ -18,6 +20,7 @@ for (const file of process.argv.slice(2)) {
   const name = file.split("/").pop();
   try {
     if (file.toLowerCase().endsWith(".pdf")) read.push(await statement(file));
+    else if (isDbsHistory(await readFile(file, "utf8"))) await dbs(file);
     else await texts(file);
   } catch (e) {
     // An error's message may quote the document, so only its first words go out.
@@ -87,6 +90,27 @@ function crossCheck() {
     if (m) used.add(m), matched++;
   }
   console.log(`\ncross-check: the bank's ${bills.length} card bill payments match the card's payments: ${ok(matched === bills.length && pays.length === bills.length)} (${matched} matched, ${pays.length} card payments in the bank's dates)`);
+}
+
+async function dbs(file: string) {
+  const raw = await readFile(file, "utf8");
+  const h = parseDbsHistory(raw);
+  const name = file.split("/").pop();
+  const rows = raw.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const head = rows.findIndex((r) => /^"?Transaction Date/.test(r));
+  const dated = rows.flatMap((r, i) => (i > head && /^"?\d{1,2} [A-Za-z]{3} \d{4}/.test(r) ? [i + 1] : []));
+  const read = new Set(h.lines.map((l) => l.line));
+  const missed = dated.filter((n) => !read.has(n) && !h.stray.includes(n));
+  console.log(`\n${name}: DBS, ${h.lines.length} entries`);
+  console.log(`  account read: ${ok(!!h.account.last4)}, day read: ${ok(!!h.asOf)}, balance read: ${ok(h.balance !== null)}`);
+  console.log(`  every dated row read: ${ok(!missed.length)}${lines(missed)}`);
+  console.log(`  stray rows: ${h.stray.length}${lines(h.stray)}`);
+  const by = (k: string) => h.lines.filter((l) => l.kind === k);
+  console.log(`  PayLah top-ups: ${by("paylah").length}, interest: ${by("interest").length}, other: ${by("other").length}${lines(by("other").map((l) => l.line))}`);
+  console.log(`  money in: ${h.lines.filter((l) => l.amount > 0).length}, out: ${h.lines.filter((l) => l.amount < 0).length}`);
+  const refs = h.lines.filter((l) => l.ref).map((l) => l.ref);
+  console.log(`  references unique: ${ok(new Set(refs).size === refs.length)} (${refs.length} rows with one)`);
+  console.log(`  nothing after the day it was made: ${ok(!h.lines.some((l) => h.asOf && l.date > h.asOf))}`);
 }
 
 async function texts(file: string) {

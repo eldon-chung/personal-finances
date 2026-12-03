@@ -1,6 +1,6 @@
 // The app's API, under /api, for its screen (web/): spending by month and category, sorting,
-// the caps, entries he adds, and his UOB downloads, whose PDFs are kept here so a charge links to
-// the page it's on. Statements are read on this server and never sent anywhere.
+// the caps, entries he adds, his UOB downloads, whose PDFs are kept here so a charge links to the
+// page it's on, and DBS's export. Statements are read on this server and never sent anywhere.
 
 import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
@@ -10,9 +10,10 @@ import { join } from "node:path";
 import type { Db } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
 import {
-  confirm, importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
+  confirm, importDbs, importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
 } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
+import { isDbsHistory, parseDbsHistory } from "./parse/dbs-history.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
 import { addPot, changePot, plan, potKind, potProblem, potUp, removePot, type PotChange, type PotKind } from "./plan.ts";
@@ -30,9 +31,10 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     if (origin && new URL(origin).host !== req.headers.host) return reply.code(403).send({ error: "Not from this site." });
     if (req.method === "DELETE") return;
     const type = req.headers["content-type"] ?? "";
-    if (!/^application\/(json|pdf)\b/.test(type)) return reply.code(415).send({ error: "Send JSON or a PDF." });
+    if (!/^(application\/(json|pdf)|text\/(csv|tab-separated-values))\b/.test(type)) return reply.code(415).send({ error: "Send JSON, a PDF, or DBS's export." });
   });
   app.addContentTypeParser("application/pdf", { parseAs: "buffer", bodyLimit: 32 << 20 }, (_req, body, done) => done(null, body));
+  app.addContentTypeParser(["text/csv", "text/tab-separated-values"], { parseAs: "buffer", bodyLimit: 8 << 20 }, (_req, body, done) => done(null, body));
 
   const cats = () => db.prepare("select key, name, capped from categories order by sort").all();
 
@@ -128,28 +130,38 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
   /** The statements imported, newest first. */
   app.get("/api/imports", async () => ({ imports: imports(db) }));
 
-  /** A statement's PDF, as uploaded. */
+  /** A statement as uploaded: UOB's PDF, or DBS's export (as text). */
   app.get<{ Params: { id: string } }>("/api/imports/:id/file", async (req, reply) => {
     const f = importFile(db, Number(req.params.id));
-    const path = f && join(docs, `${f.sha}.pdf`);
-    if (!f || !path || !existsSync(path)) return reply.code(404).send({ error: "That statement's PDF isn't kept." });
-    const name = (f.name ?? "statement.pdf").replace(/[^\w .()-]+/g, "_");
-    return reply.type("application/pdf").header("content-disposition", `inline; filename="${name}"`).header("cache-control", "private, max-age=86400").send(createReadStream(path));
+    const pdf = f && join(docs, `${f.sha}.pdf`);
+    const txt = f && join(docs, `${f.sha}.txt`);
+    const path = pdf && existsSync(pdf) ? pdf : txt && existsSync(txt) ? txt : null;
+    if (!f || !path) return reply.code(404).send({ error: "That statement's file isn't kept." });
+    const name = (f.name ?? "statement").replace(/[^\w .()-]+/g, "_");
+    return reply
+      .type(path === pdf ? "application/pdf" : "text/plain; charset=utf-8")
+      .header("content-disposition", `inline; filename="${name}"`)
+      .header("cache-control", "private, max-age=86400")
+      .send(createReadStream(path));
   });
 
-  /** A UOB download: read on this server, kept, imported, and the new spending sorted. */
+  /** A UOB download (PDF) or DBS's export (text): read on this server, kept, imported, and the new spending sorted. */
   app.post("/api/import", async (req, reply) => {
     const body = req.body as Buffer;
-    if (!Buffer.isBuffer(body) || body.subarray(0, 5).toString() !== "%PDF-") return reply.code(400).send({ error: "That isn't a PDF." });
-    let s;
+    if (!Buffer.isBuffer(body)) return reply.code(400).send({ error: "Send the file." });
+    const isPdf = body.subarray(0, 5).toString() === "%PDF-";
+    const text = isPdf ? null : body.toString("utf8");
+    if (!isPdf && !isDbsHistory(text!)) return reply.code(400).send({ error: "That isn't a UOB PDF or DBS's export." });
+    let s, h;
     try {
-      s = parseUobStatement(await pdfText(body));
+      if (isPdf) s = parseUobStatement(await pdfText(body));
+      else h = parseDbsHistory(text!);
     } catch (e) {
       // The message names a line or a field, never the document's text.
       return reply.code(422).send({ error: `Couldn't read it: ${(e as Error).message}` });
     }
     const sha = createHash("sha256").update(body).digest("hex");
-    const path = join(docs, `${sha}.pdf`);
+    const path = join(docs, `${sha}.${isPdf ? "pdf" : "txt"}`);
     if (!existsSync(path)) await writeFile(path, body, { mode: 0o600 });
     let name: string | null = null;
     try {
@@ -157,7 +169,7 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     } catch {
       name = null;
     }
-    const r = importStatement(db, s, { sha, name });
+    const r = s ? importStatement(db, s, { sha, name }) : importDbs(db, h!, { sha, name });
     let sorted = 0, unsure = 0, claude: string | null = null;
     if (ask && r.addedIds.length) {
       try {
@@ -168,7 +180,8 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
         claude = (e as Error).message;
       }
     }
-    return { id: r.importId, kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
+    const read = s ? { kind: s.kind, lines: s.lines.length, stray: s.stray.length } : { kind: "dbs" as const, lines: h!.lines.length, stray: h!.stray.length };
+    return { id: r.importId, ...read, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
   });
 
   /** What he kept each month and what it fills: the set-asides, then his goals. */

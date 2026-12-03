@@ -9,11 +9,15 @@
 // - A pending card line becomes posted when a later download has it posted.
 // - Card payments (on both sides) are transfers, the moomoo direct debit is investing, and the
 //   salary, interest and card rebates are income.
+// - DBS shows a PayLah payment only as a top-up into his wallet. Each is a PayLah payment: it
+//   meets the one he logged on the bot (same amount, a day apart at most), or comes in as
+//   "PayLah", sorted one by one.
 
 import { createHash } from "node:crypto";
 import { tx, type Db } from "./db.ts";
 import type { Statement, StatementLine } from "./parse/uob-statement.ts";
 import type { UobText } from "./parse/uob-sms.ts";
+import type { DbsHistory } from "./parse/dbs-history.ts";
 import { daysBetween } from "./parse/text.ts";
 
 export type Kind = "spend" | "refund" | "income" | "received" | "transfer" | "invest";
@@ -152,12 +156,12 @@ export function bankKind(l: StatementLine): Kind {
 
 const ACCOUNT_NAMES = { card: "UOB card", bank: "UOB account", wallet: "PayLah", cash: "Cash" } as const;
 
-export function account(db: Db, kind: keyof typeof ACCOUNT_NAMES, last4: string | null): number {
+export function account(db: Db, kind: keyof typeof ACCOUNT_NAMES, last4: string | null, name: string = ACCOUNT_NAMES[kind]): number {
   const row = (last4 === null
     ? db.prepare("select id from accounts where kind = ? and last4 is null").get(kind)
     : db.prepare("select id from accounts where kind = ? and last4 = ?").get(kind, last4)) as { id: number } | undefined;
   if (row) return row.id;
-  return Number(db.prepare("insert into accounts (kind, name, last4) values (?, ?, ?)").run(kind, ACCOUNT_NAMES[kind], last4).lastInsertRowid);
+  return Number(db.prepare("insert into accounts (kind, name, last4) values (?, ?, ?)").run(kind, name, last4).lastInsertRowid);
 }
 
 /* ---------- writing ---------- */
@@ -305,6 +309,71 @@ export function importStatement(db: Db, s: Statement, file?: StatementFile): Imp
         res.added++;
         res.addedIds.push(id);
       }
+    }
+    db.prepare("update imports set added = ?, matched = ?, known = ? where id = ?").run(res.added, res.matched, res.known, importId);
+    return res;
+  });
+}
+
+/* ---------- DBS ---------- */
+
+/** Keys for DBS's rows: by the row's own reference, or its day, amount and words. */
+export function dbsKeys(h: DbsHistory): string[] {
+  const seen = new Map<string, number>();
+  return h.lines.map((l) => {
+    const base = l.ref ? `dbs:${h.account.last4}:ref:${l.ref}:${l.amount}` : `dbs:${h.account.last4}:${l.date}:${l.amount}:${norm(l.description)}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return `${base}#${n}`;
+  });
+}
+
+/** PayLah's payee: more than one thing, so its charges are sorted one by one. */
+export const PAYLAH = "PayLah";
+
+export function importDbs(db: Db, h: DbsHistory, file?: StatementFile): ImportResult {
+  return tx(db, () => {
+    const bankId = account(db, "bank", h.account.last4, "DBS account");
+    const walletId = account(db, "wallet", null);
+    const dates = h.lines.map((l) => l.date).sort();
+    const importId = Number(
+      db
+        .prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known, file, name) values ('bank-download', ?, ?, ?, 0, 0, 0, ?, ?)")
+        .run(bankId, dates[0] ?? null, h.asOf ?? dates.at(-1) ?? null, file?.sha ?? null, file?.name ?? null).lastInsertRowid,
+    );
+    db.prepare("insert into payee_mixed (payee_key) values (?) on conflict do nothing").run(payeeKey(PAYLAH));
+    const res: ImportResult = { importId, added: 0, matched: 0, known: 0, addedIds: [] };
+    const keys = dbsKeys(h);
+    const order = h.lines.map((_, i) => i).sort((a, b) => (h.lines[a]!.date < h.lines[b]!.date ? -1 : h.lines[a]!.date > h.lines[b]!.date ? 1 : b - a));
+    for (const i of order) {
+      const l = h.lines[i]!;
+      const key = keys[i]!;
+      if (known(db, key)) {
+        if (file) db.prepare("update records set import_id = ? where key = ? and (import_id is null or import_id in (select id from imports where file is null))").run(importId, key);
+        res.known++;
+        continue;
+      }
+      const rec: Rec = { source: "bank-download", key, date: l.date, posted: l.date, amount: l.amount, currency: "SGD", text: l.description, ref: l.ref, balance: null };
+      if (l.kind === "paylah") {
+        const [from, to] = around(l.date, 1);
+        const logged = nearest(candidates(db, walletId, ["bot"], ["bank-download"], from, to).filter((t) => t.amount === l.amount), l.date);
+        if (logged) {
+          addRecord(db, logged.id, rec, importId);
+          db.prepare("update txns set status = 'posted', posted = ? where id = ?").run(l.date, logged.id);
+          res.matched++;
+          continue;
+        }
+      }
+      const t =
+        l.kind === "paylah"
+          ? { account_id: walletId, payee: PAYLAH, description: "PayLah payment", kind: "spend" as const }
+          : l.kind === "interest"
+            ? { account_id: bankId, payee: "DBS interest", description: "Interest", kind: "income" as const }
+            : { account_id: bankId, payee: l.description, description: l.description, kind: l.amount < 0 ? ("spend" as const) : ("received" as const) };
+      const id = addTxn(db, { ...t, date: l.date, posted: l.date, amount: l.amount, foreign_currency: null, foreign_amount: null, status: "posted" });
+      addRecord(db, id, rec, importId);
+      res.added++;
+      res.addedIds.push(id);
     }
     db.prepare("update imports set added = ?, matched = ?, known = ? where id = ?").run(res.added, res.matched, res.known, importId);
     return res;

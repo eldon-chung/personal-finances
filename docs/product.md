@@ -162,7 +162,11 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 
 **Claude as his finance planner** (his idea, 2026-12-03): "run the strategies by me so i can be more informed on what options there are available, and we can try to bake that into the platform as well". Not advice: Claude lays out the options, he decides, and what he picks gets built in. It needs a deep dive, in a session of its own when he's free. It covers the long term above.
 
-**Buying from a pot isn't handled yet** (Claude, 2026-12-03). At his pace the wet vacuum is full in January. When he buys it, its price counts as that month's spending, in whatever category it's filed, and nothing says it came out of the pot. A needed purchase shouldn't count against discretionary (above). The fix is to mark a charge as paid from a pot: the pot gives up that amount, and the charge stays out of the month's spending and the caps. That is the same thing as his question about drawing a discretionary buy from a pot, so one answer covers both.
+**Decided (2026-12-03, evening):**
+- **His goals share one pool, and an item is "redeemable" once the pool covers its price** (his idea: "the piggy bank just fills and it'll show which items are then 'redeemable' so im not forced to spend in any particular order"). The set-asides still fill first. Pacing still works: the pool grows at his pace, and the calendar shows the month it first covers each item on its own, then all of them together. Buying one takes its price out of the pool, and the dates move. Offered and not picked: the goals filling one at a time, in his order (built first, the same day).
+- **Any charge can be charged to savings** ("yes we should charge it to the piggy bank"): a discretionary buy included. It comes out of the pool and doesn't count against its category's limit. A trip's set-aside pays for that trip's charges. Offered and not picked: only the thing a pot is for.
+
+**Buying from a pot isn't handled yet** (Claude, 2026-12-03; settled by the decisions above, to build). At his pace the wet vacuum is full in January. When he buys it, its price counts as that month's spending, in whatever category it's filed, and nothing says it came out of the pot. A needed purchase shouldn't count against discretionary (above). The fix is to mark a charge as paid from a pot: the pot gives up that amount, and the charge stays out of the month's spending and the caps. That is the same thing as his question about drawing a discretionary buy from a pot, so one answer covers both.
 
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
@@ -188,7 +192,7 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 
 ## Insurance claims
 
-**Nearer now** (2026-12-03): "speaking of pay me back we need a way to track things i might claim insurance for". So, before the receipts and forms: knowing which charges he could claim, which he has claimed, and what's been paid out. Not started; it needs its own interview (the questions are under "Open questions").
+**Nearer now** (2026-12-03): "speaking of pay me back we need a way to track things i might claim insurance for". Then: "this ties in to helping me automate claims at some point but taht's for later i guess". So tracking comes first, automating claims later. So, before the receipts and forms: knowing which charges he could claim, which he has claimed, and what's been paid out. Not started; it needs its own interview (the questions are under "Open questions").
 
 Far out, but he really wants it (2026-12-01). He files insurance claims regularly, and it's "a huge pain point". He wants to upload receipts, such as those for his regular medical visits, and have the platform make claiming easier. He expects it to be a pain to build too.
 
@@ -306,8 +310,13 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
 - PayLah runs off DBS (2026-12-03). How its payments show on the DBS statement, and how that meets what he logs on the bot, needs a DBS statement to see.
-- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He put one in `~/finance-samples` (`dbs-statement.pdf`, 2026-12-03), but it holds only pictures of its pages: a web PDF tool (jsPDF) made it, and there's no text in it, so neither the scrambler nor a parser can read it. Claude hasn't opened it. Needed: DBS's own download, a PDF with text, or a CSV of the transactions if digibank offers one.
+- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He put one in `~/finance-samples` (`dbs-statement.pdf`, 2026-12-03), but it holds only pictures of its pages: a web PDF tool (jsPDF) made it, and there's no text in it, so neither the scrambler nor a parser can read it. Claude hasn't opened it. Then he sent DBS's own export (2026-12-03): digibank's transaction history as tab-separated text (`transaction_history_….tsv`; the `.xlsx` he sent first is the same rows, opened in a spreadsheet app). He sent it from his phone through the Claude app, which beats moving files phone → desktop → OptiPlex. It might come as CSV in future. What it shows:
+- **PayLah payments show on DBS only as top-ups into his own wallet**, each with the amount and the day: not who he paid. 56 from September to early December; none were logged on the bot, so none were in the Ledger.
+- **DBS's interest** comes in monthly.
+- **No transfers from UOB** into DBS in that time.
+- Decided (2026-12-03): **each top-up comes in as a PayLah payment**, which Claude files by its best guess and lists under Unconfirmed for him to confirm or move. From then on he logs PayLah on the bot ("12.50 chicken rice"), and the download matches it, name and all. Offered and not picked: one PayLah category with no sorting, and leaving PayLah out.
 
 **Insurance claims**
+- His answers (2026-12-03): **physio, psych and therapy**, claimed through his **employer's benefit**, which pays back **by bank transfer, a GIRO credit**. Still open: which part hurts most (finding receipts, filling the claim, or knowing what's been paid), and how he claims today (a portal? an app?).
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
 - Tracking what he might claim (his ask, 2026-12-03): which charges count (clinics, dental, physio?), whether he marks them or Claude suggests them, and how a payout comes back: to UOB or DBS, or on the payslip as the health-benefit line.

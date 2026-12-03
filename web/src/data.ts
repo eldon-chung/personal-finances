@@ -75,7 +75,7 @@ export interface Import {
 /** What an upload did */
 export interface ImportResult {
   id: number;
-  kind: "card" | "bank";
+  kind: "card" | "bank" | "dbs";
   lines: number;
   stray: number;
   added: number;
@@ -370,16 +370,18 @@ export function useLedger() {
     [load],
   );
 
-  /** A UOB download, read and imported on the server. Throws with the server's reason if it can't be read. */
-  const importPdf = useCallback(
+  /** A UOB download (PDF) or DBS's export (.tsv or .csv), read and imported on the server. Throws with the server's reason if it can't be read. */
+  const importFile = useCallback(
     async (file: File): Promise<ImportResult> => {
+      const type = /\.pdf$/i.test(file.name) ? "application/pdf" : /\.csv$/i.test(file.name) ? "text/csv" : /\.(tsv|txt)$/i.test(file.name) ? "text/tab-separated-values" : null;
       // Dry: a made-up result after a moment, so the page's states can be looked at
       if (dry) {
         await new Promise((r) => setTimeout(r, 600));
-        if (!/\.pdf$/i.test(file.name)) throw new Error("That isn't a PDF.");
-        return { id: 0, kind: "card", lines: 12, stray: 0, added: 3, matched: 1, known: 8, sorted: 2, unsure: 1, claude: null };
+        if (!type) throw new Error("That isn't a UOB PDF or DBS's export.");
+        return { id: 0, kind: type === "application/pdf" ? "card" : "dbs", lines: 12, stray: 0, added: 3, matched: 1, known: 8, sorted: 2, unsure: 1, claude: null };
       }
-      const r = await send<ImportResult>("POST", "/api/import", file, "application/pdf", { "x-file-name": encodeURIComponent(file.name) });
+      if (!type) throw new Error("That isn't a UOB PDF or DBS's export (.tsv or .csv).");
+      const r = await send<ImportResult>("POST", "/api/import", file, type, { "x-file-name": encodeURIComponent(file.name) });
       await load();
       return r;
     },
@@ -435,7 +437,7 @@ export function useLedger() {
     imports,
     addEntry,
     removeEntry,
-    importPdf,
+    importFile,
     categories,
     /** Newest first; this month first even when it has nothing yet */
     months,

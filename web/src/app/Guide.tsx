@@ -589,8 +589,9 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 2, text: "Lines that met a charge already in from UOB's text or the bot. Counted once." },
             { n: 3, text: "Lines from an earlier upload. The same PDF twice adds nothing." },
             { n: 4, text: "Claude files the new ones. What it isn't sure of is listed in Unconfirmed." },
-            { text: "UOB's Account Statement Details, card or bank, as PDFs. Drop them anywhere on the page." },
-            { text: "The PDF is kept: open it from the list, or from a charge's “Statement p.3”." },
+            { text: "UOB's Account Statement Details, card or bank, as PDFs, and DBS's transaction history (.tsv or .csv). Drop them anywhere on the page." },
+            { text: "DBS shows a PayLah payment only as a top-up: the amount and the day. One you logged on the bot meets it; any other comes in as “PayLah”, filed by Claude's guess for you to confirm or move." },
+            { text: "The file is kept: open it from the list, or from a charge's “Statement p.3”." },
             { text: "“Not kept”: uploaded before PDFs were kept. Upload it again to link its charges." },
           ]}
         />

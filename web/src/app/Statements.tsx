@@ -1,5 +1,6 @@
-// The Ledger · Statements: UOB's downloads go in here (a button, or dropped anywhere on the page),
-// one at a time; each says what it did. Below, every statement imported, its PDF kept to open.
+// The Ledger · Statements: UOB's downloads and DBS's export go in here (a button, or dropped
+// anywhere on the page), one at a time; each says what it did. Below, every statement imported,
+// its file kept to open.
 
 import { useEffect, useRef, useState } from "react";
 import type { ImportResult, Ledger } from "../data.ts";
@@ -31,7 +32,7 @@ export function Result({ u }: { u: Upload }) {
     <div className="bs-up">
       <b className="bs-up-name">{u.name}</b>
       <span className="bs-up-what num">
-        <span className="bs-up-kind">{r.kind === "card" ? "Card" : "Bank"}</span>
+        <span className="bs-up-kind">{r.kind === "card" ? "Card" : r.kind === "dbs" ? "DBS" : "Bank"}</span>
         {r.added} new
         <M at="new" /> · {r.matched} matched
         <M at="matched" /> · {r.known} already here
@@ -75,7 +76,7 @@ export function Statements({ l }: { l: Ledger }) {
       const { n, file } = queue.current.shift()!;
       set(n, { state: "reading" });
       try {
-        set(n, { state: "done", r: await l.importPdf(file) });
+        set(n, { state: "done", r: await l.importFile(file) });
       } catch (e) {
         set(n, { state: "error", error: (e as Error).message });
       }
@@ -93,7 +94,7 @@ export function Statements({ l }: { l: Ledger }) {
     void run();
   }
 
-  // PDFs dropped anywhere on the page
+  // Files dropped anywhere on the page
   useEffect(() => {
     let depth = 0;
     const files = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes("Files");
@@ -135,18 +136,18 @@ export function Statements({ l }: { l: Ledger }) {
     <div className="bs-stmts">
       <header className="bs-head">
         <h2>Statements</h2>
-        <span className="bs-head-fig">UOB's Account Statement Details, as PDFs</span>
+        <span className="bs-head-fig">UOB's downloads, as PDFs, and DBS's export</span>
       </header>
 
       <div className={"bs-drop" + (over ? " over" : "")}>
         <button className="bs-add-btn bs-up-btn" onClick={() => picker.current?.click()}>
-          Upload PDFs
+          Upload
         </button>
         <span className="bs-drop-hint">{over ? "Drop to upload" : "or drop them here"}</span>
         <input
           ref={picker}
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,.pdf,.tsv,.csv,text/csv,text/tab-separated-values"
           multiple
           hidden
           onChange={(e) => {

@@ -1,10 +1,12 @@
-// Imports UOB downloads (PDF) and files of UOB's texts into a database, printing only counts.
+// Imports UOB downloads (PDF), DBS's export (.tsv, .csv) and files of UOB's texts into a database,
+// printing only counts.
 //
 // Usage: node tools/import.ts DB FILE...
 
 import { readFile } from "node:fs/promises";
 import { openDb } from "../server/db.ts";
-import { importStatement, importText } from "../server/ledger.ts";
+import { importDbs, importStatement, importText } from "../server/ledger.ts";
+import { isDbsHistory, parseDbsHistory } from "../server/parse/dbs-history.ts";
 import { parseUobTexts } from "../server/parse/uob-sms.ts";
 import { parseUobStatement } from "../server/parse/uob-statement.ts";
 import { pdfText } from "../server/parse/text.ts";
@@ -19,6 +21,10 @@ for (const file of files) {
     const s = parseUobStatement(await pdfText(file));
     const r = importStatement(db, s);
     console.log(`${name}: ${s.kind}, ${s.lines.length} lines: ${r.added} added, ${r.matched} matched, ${r.known} already here`);
+  } else if (isDbsHistory(await readFile(file, "utf8"))) {
+    const h = parseDbsHistory(await readFile(file, "utf8"));
+    const r = importDbs(db, h);
+    console.log(`${name}: DBS, ${h.lines.length} lines: ${r.added} added, ${r.matched} matched, ${r.known} already here`);
   } else {
     const raw = await readFile(file, "utf8");
     const counts = { added: 0, matched: 0, known: 0 };

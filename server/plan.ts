@@ -82,10 +82,13 @@ export function monthsSaved(db: Db): MonthSaved[] {
        from txns where amount is not null group by month order by month`,
     )
     .all() as { month: string; inn: number; out: number; invest: number }[];
-  // A month is whole when one bank download runs from its first week to its last days. (The
-  // statement's own period isn't kept yet, so this goes by the first and last entries.)
-  const banks = db.prepare("select first_date, last_date from imports where source = 'bank-download' and first_date is not null").all() as { first_date: string; last_date: string }[];
-  const full = (m: string) => banks.some((b) => b.first_date <= `${m}-07` && b.last_date >= `${m}-${String(daysIn(m) - 2).padStart(2, "0")}`);
+  // A month is whole when, for each bank account (UOB's, DBS's), a download runs from its first
+  // week to its last days. (The statement's own period isn't kept yet, so this goes by the first
+  // and last entries; DBS's export ends on the day it was made.)
+  const banks = db.prepare("select account_id, first_date, last_date from imports where source = 'bank-download' and first_date is not null").all() as { account_id: number; first_date: string; last_date: string }[];
+  const accounts = [...new Set(banks.map((b) => b.account_id))];
+  const covers = (b: (typeof banks)[0], m: string) => b.first_date <= `${m}-07` && b.last_date >= `${m}-${String(daysIn(m) - 2).padStart(2, "0")}`;
+  const full = (m: string) => accounts.length > 0 && accounts.every((a) => banks.some((b) => b.account_id === a && covers(b, m)));
   return rows.map((r) => {
     const kept = r.inn - r.out;
     return { month: r.month, in: r.inn, out: r.out, kept, invest: r.invest, left: kept - r.invest, full: full(r.month) };

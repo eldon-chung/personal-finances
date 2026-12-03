@@ -202,15 +202,15 @@ export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Pla
       ) : null}
 
       <HowTo id="upload" title="Upload a statement">
-        <Step n={1} text="On UOB's site, download Account Statement Details as a PDF: the card or the account, any dates." />
-        <Step n={2} text="On Statements, Upload PDFs, or drop them anywhere on the page. Several at once is fine.">
+        <Step n={1} text="On UOB's site, download Account Statement Details as a PDF: the card or the account, any dates. For DBS, digibank's transaction history for the account, as it downloads (.tsv, or .csv)." />
+        <Step n={2} text="On Statements, Upload, or drop them anywhere on the page. Several at once is fine. On the phone, Upload opens your files.">
           <div className="bs-drop">
-            <span className="bs-add-btn bs-up-btn">Upload PDFs</span>
+            <span className="bs-add-btn bs-up-btn">Upload</span>
             <span className="bs-drop-hint">or drop them here</span>
           </div>
         </Step>
         {last ? (
-          <Step n={3} text="Each says what it found. The same PDF twice adds nothing; Claude files what's new.">
+          <Step n={3} text="Each says what it found. The same file twice adds nothing; Claude files what's new.">
             <Result
               u={{
                 n: 0,

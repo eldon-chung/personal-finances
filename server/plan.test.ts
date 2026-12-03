@@ -61,6 +61,15 @@ test("a month is whole only when a bank download covers it", () => {
   assert.deepEqual(monthsSaved(d).map((m) => m.full), [false, true, true, false]);
 });
 
+test("with two banks, a month is whole only when both downloads cover it", () => {
+  const d = db();
+  d.exec(`insert into accounts (id, kind, name, last4) values (3, 'bank', 'DBS account', '0003')`);
+  for (const m of ["2026-10", "2026-11"]) month(d, m, 3000, 1000, 0);
+  bankImport(d, "2026-10-01", "2026-11-30");
+  d.prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known) values ('bank-download', 3, '2026-11-02', '2026-12-03', 0, 0, 0)").run();
+  assert.deepEqual(monthsSaved(d).map((m) => m.full), [false, true]);
+});
+
 test("set-asides fill first, by a slice to be ready on time; then the goals, in order", () => {
   const d = db();
   month(d, "2026-10", 3000, 2000, 0); // $1,000 left
