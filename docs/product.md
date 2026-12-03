@@ -140,8 +140,8 @@ His worry is that his money isn't going up.
 - **The piggy banks start from zero in December** (2026-12-03): only what he saves from now on fills them. Offered and not picked: from today's UOB balance (Claude's recommendation), or an amount he picks.
 - **A trip is marked by its dates on the bot** ("trip 12–19 Mar"; "sounds good to me", 2026-12-03). Charges in those days, except fixed costs, come out of the holiday money instead of food or discretionary. Offered and not picked: a Holidays category he files into one by one.
 - **The look:** he thought the tabled ledger book "thematically" fits this page (2026-12-03), as he'd suggested when he tabled it. Shown three looks on his figures, he picked the forward calendar instead: "i think shcedule looks the best actually" (2026-12-03; `docs/design.md`, "Savings, round 1").
-- **He sets the pots on the page** (built 2026-12-03, with the look): their names and amounts, a set-aside's month, the goals' order, adding and removing. Setting them on the bot can follow if he wants it.
-- **Can a discretionary buy come out of a piggy bank?** He asked (2026-12-03): "if i make discretionary spends should/could we alos draw from the piggy bank?" It partly happens already: the goals fill from what's left after spending, so an extra dollar spent is a dollar not put in that month. Still open: taking from what's already in.
+- **He sets the pots on the page** (built 2026-12-03, with the look): their names and amounts, a set-aside's month, adding and removing (the goals' order went with the pool, below). Setting them on the bot can follow if he wants it.
+- **Can a discretionary buy come out of a piggy bank?** He asked (2026-12-03): "if i make discretionary spends should/could we alos draw from the piggy bank?" Settled that evening: yes, any charge (below).
 - **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
 
 **The page's first slice** (agreed 2026-12-03), on a new tab:
@@ -155,10 +155,13 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 **How the page works it out** (Claude's rules, 2026-12-03; for him to check, in `server/plan.ts`):
 - **Came in:** income (salary, interest, card rebates) and money received, such as friends paying him back. Paybacks aren't matched to their charges yet, so they count here.
 - **Kept:** came in less spending. The moomoo buys count as kept; what's left in UOB, after them, fills the pots.
-- **A month counts once a bank download covers it.** Only October and November do so far. The months after are at his pace: the average left in UOB over the last three that count.
-- **A set-aside's slice:** what it still needs, over the months left until it's needed (June). If a month leaves less than the slices, they share it. Then the goals fill in his order.
-- **The balance** is the UOB account's after the last bank download. "Not set aside" still has to cover the card bill that hasn't been paid.
-- **Not yet counted:** transfers from UOB to DBS count as spending until DBS's statements are in.
+- **Left in the banks:** both banks together. PayLah top-ups from DBS count as spending (each is a PayLah payment, sorted like any other).
+- **A month counts once every bank's download covers it.** The months after are at his pace: the average left in the banks over the last three that count.
+- **A set-aside's slice:** what it still needs, over the months left until it's needed (June). If a month leaves less than the slices, they share it.
+- **The pool** takes what's left after the slices, up to what the goals not yet bought cost together. Past that, the month's money isn't set aside.
+- **Paid from savings** (filed From savings on the Register): not the month's spending, and under no limit. It comes out of the pot he says paid, in its month: the pool, a set-aside, or the pool for a goal it bought, which then leaves the pool's list. If the pool then holds more than the goals left cost, the extra goes back to not set aside. A charge from before December only leaves its month's spending: the pots started then.
+- **The balances** are each account's after its last download (UOB's from its running balance, DBS's as its export states it). "Not set aside" still has to cover the card bill that hasn't been paid.
+- **Not yet counted:** transfers between UOB and DBS (none in the downloads so far) would count as spending on one side and money in on the other.
 
 **Claude as his finance planner** (his idea, 2026-12-03): "run the strategies by me so i can be more informed on what options there are available, and we can try to bake that into the platform as well". Not advice: Claude lays out the options, he decides, and what he picks gets built in. It needs a deep dive, in a session of its own when he's free. It covers the long term above.
 
@@ -166,7 +169,7 @@ Not in it: marking trips on the bot (well before mid-year), DBS (once its statem
 - **His goals share one pool, and an item is "redeemable" once the pool covers its price** (his idea: "the piggy bank just fills and it'll show which items are then 'redeemable' so im not forced to spend in any particular order"). The set-asides still fill first. Pacing still works: the pool grows at his pace, and the calendar shows the month it first covers each item on its own, then all of them together. Buying one takes its price out of the pool, and the dates move. Offered and not picked: the goals filling one at a time, in his order (built first, the same day).
 - **Any charge can be charged to savings** ("yes we should charge it to the piggy bank"): a discretionary buy included. It comes out of the pool and doesn't count against its category's limit. A trip's set-aside pays for that trip's charges. Offered and not picked: only the thing a pot is for.
 
-**Buying from a pot isn't handled yet** (Claude, 2026-12-03; settled by the decisions above, to build). At his pace the wet vacuum is full in January. When he buys it, its price counts as that month's spending, in whatever category it's filed, and nothing says it came out of the pot. A needed purchase shouldn't count against discretionary (above). The fix is to mark a charge as paid from a pot: the pot gives up that amount, and the charge stays out of the month's spending and the caps. That is the same thing as his question about drawing a discretionary buy from a pot, so one answer covers both.
+**Buying from a pot** (built 2026-12-03, from the decisions above). A charge filed **From savings**, a category with no limit, says which pot paid: the pool (the default), a set-aside (a trip's charges), or "Bought:" a goal. It's chosen on the Register, one charge at a time: never a payee's rule, never Claude's guess, and not among Unconfirmed's answers. On the bot it's one more category, paid from the pool. The front page's Markets list it apart, under All spending, which leaves it out. On Savings the pot's cell says "−… paid", and a goal bought says "Bought" and leaves the list.
 
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
@@ -299,7 +302,8 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Planning ahead**
 - Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it waits for the planner session (above).
-- Whether a discretionary buy can come out of what's already in a piggy bank (his question, 2026-12-03). The same answer settles buying a goal from its pot (above).
+- Paying from savings (built 2026-12-03): whether picking the pot on the Register is enough, or the bot should ask which pot too.
+- A bought goal stays on the list as "Bought". Removing it puts what it paid back on the pool. Whether bought goals should drop off on their own after a while.
 
 **The bot**
 - Its bars are block characters (█░). Whether his phone's Telegram font draws them the same width as the slip's letters isn't checked yet.

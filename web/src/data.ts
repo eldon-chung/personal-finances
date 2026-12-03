@@ -29,6 +29,8 @@ export interface Txn {
   /** Claude's guess, when it wasn't sure: filed under it, unconfirmed, until he answers */
   guess: string | null;
   status: "pending" | "posted" | "logged";
+  /** From savings: the pot that paid (a set-aside, or a goal it bought); null for the goals' pool */
+  pot_id: number | null;
   /** card, bank, wallet (PayLah) or cash */
   account: string;
   /** Where it was seen: a statement line (and its page), UOB's text, the bot, the page */
@@ -45,8 +47,20 @@ export interface Confirm {
 
 export const unconfirmed = (t: Pick<Txn, "category_by" | "guess">) => t.category_by === "claude" && t.guess != null;
 
+/** The category for a charge paid from savings: chosen charge by charge, never for a whole payee. */
+export const SAVINGS = "savings";
+
 /** Still to look at: filed unconfirmed, or with no category at all (when Claude couldn't help). */
 export const toConfirm = (t: Txn) => !t.category || unconfirmed(t);
+
+/** A pot a charge from savings can come out of */
+export interface PotRef {
+  id: number;
+  kind: "set-aside" | "goal";
+  name: string;
+  /** A goal a charge already bought */
+  bought: boolean;
+}
 
 export interface TxnSource {
   /** card-download, bank-download, card-text, paynow-text, bot, or page */
@@ -145,7 +159,7 @@ export interface Month {
   spending: Spent[];
   /** Spending in no category: only when Claude couldn't file it */
   unsorted: { n: number; spent: number };
-  /** All spending in the month */
+  /** All spending in the month, less what was paid from savings */
   total: number;
 }
 
@@ -184,6 +198,7 @@ export function useLedger() {
   const [caps, setCaps] = useState<Record<string, number | null>>({});
   const [mixed, setMixedKeys] = useState<Record<string, boolean>>({});
   const [imports, setImports] = useState<Import[]>([]);
+  const [pots, setPots] = useState<PotRef[]>([]);
   const [error, setError] = useState<string | null>(null);
   /** A write that failed: shown, and the screen reloaded to the server's state */
   const [problem, setProblem] = useState<string | null>(null);
@@ -193,9 +208,10 @@ export function useLedger() {
   const load = useCallback(async () => {
     const n = ++loads.current;
     const m = await get<{ categories: { key: string; name: string; capped: number }[]; months: { month: string; spending: { category: string; cap: number | null }[] }[] }>("/api/months");
-    const [sort, imp, details] = await Promise.all([
+    const [sort, imp, pt, details] = await Promise.all([
       get<{ payees: SortPayee[] }>("/api/sort"),
       get<{ imports: Import[] }>("/api/imports"),
+      get<{ pots: PotRef[] }>("/api/pots"),
       Promise.all(m.months.map((x) => get<{ txns: Txn[] }>(`/api/months/${x.month}`))),
     ]);
     if (n !== loads.current) return;
@@ -208,6 +224,7 @@ export function useLedger() {
     setPayees(sort.payees.map((p) => ({ ...p, charges: p.charges.filter((c) => c.date <= day) })).filter((p) => p.charges.length));
     setMixedKeys(Object.fromEntries(sort.payees.map((p) => [p.key, p.mixed])));
     setImports(imp.imports);
+    setPots(pt.pots);
     setTxns(details.flatMap((d) => d.txns).filter((t) => t.date <= day));
   }, []);
 
@@ -250,7 +267,9 @@ export function useLedger() {
         return { category: c.key, name: c.name, capped: c.capped, spent, n: mine.length, cap, left: cap == null ? null : cap - spent };
       });
       const un = ts.filter((t) => !t.category);
-      return { month, spending, unsorted: { n: un.length, spent: un.reduce((a, t) => a + spentOf(t), 0) }, total: ts.reduce((a, t) => a + spentOf(t), 0) };
+      // The month's spending: what's paid from savings is apart (the Savings tab takes it from a pot)
+      const total = ts.reduce((a, t) => a + (t.category === SAVINGS ? 0 : spentOf(t)), 0);
+      return { month, spending, unsorted: { n: un.length, spent: un.reduce((a, t) => a + spentOf(t), 0) }, total };
     });
   }, [txns, categories, caps]);
 
@@ -269,8 +288,8 @@ export function useLedger() {
       .sort((a, b) => b.n - a.n || b.total - a.total);
   }, [payees, byId, mixed]);
 
-  const setCategoryOf = useCallback((ids: Set<number>, category: string) => {
-    setTxns((ts) => ts && ts.map((t) => (ids.has(t.id) ? { ...t, category, category_by: "eldon" as const } : t)));
+  const setCategoryOf = useCallback((ids: Set<number>, category: string, pot: number | null = null) => {
+    setTxns((ts) => ts && ts.map((t) => (ids.has(t.id) ? { ...t, category, category_by: "eldon" as const, pot_id: category === SAVINGS ? pot : null } : t)));
   }, []);
 
   /** One answer for a payee: all its charges still to confirm. */
@@ -287,11 +306,11 @@ export function useLedger() {
     [payees, byId, setCategoryOf, write],
   );
 
-  /** One charge (of a mixed payee, or any charge moved from the register). */
+  /** One charge (of a mixed payee, or any charge moved from the register). From savings: pot, the pot that paid (null: the pool). */
   const sortCharge = useCallback(
-    (id: number, category: string) => {
-      setCategoryOf(new Set([id]), category);
-      write(() => send("PUT", `/api/txns/${id}/category`, { category }));
+    (id: number, category: string, pot: number | null = null) => {
+      setCategoryOf(new Set([id]), category, pot);
+      write(() => send("PUT", `/api/txns/${id}/category`, category === SAVINGS ? { category, pot } : { category }));
     },
     [setCategoryOf, write],
   );
@@ -349,7 +368,7 @@ export function useLedger() {
   const addEntry = useCallback(
     async (e: NewEntry) => {
       if (dry) {
-        const t: Txn = { id: -Date.now(), date: e.date, posted: null, amount: -e.amount, foreign_currency: null, foreign_amount: null, payee: e.payee, name: e.payee, kind: "spend", category: e.category ?? null, category_by: e.category ? "eldon" : null, guess: null, status: "logged", account: e.account, sources: [{ source: "page", import_id: null, page: null, file: false }] };
+        const t: Txn = { id: -Date.now(), date: e.date, posted: null, amount: -e.amount, foreign_currency: null, foreign_amount: null, payee: e.payee, name: e.payee, kind: "spend", category: e.category ?? null, category_by: e.category ? "eldon" : null, guess: null, status: "logged", pot_id: null, account: e.account, sources: [{ source: "page", import_id: null, page: null, file: false }] };
         setTxns((ts) => ts && [...ts, t]);
         return;
       }
@@ -438,6 +457,7 @@ export function useLedger() {
     addEntry,
     removeEntry,
     importFile,
+    pots,
     categories,
     /** Newest first; this month first even when it has nothing yet */
     months,

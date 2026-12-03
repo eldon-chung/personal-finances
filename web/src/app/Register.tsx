@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import type { Ledger, Txn } from "../data.ts";
-import { statementLink, unconfirmed } from "../data.ts";
+import { SAVINGS, statementLink, unconfirmed } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { Choices } from "./Listing.tsx";
 import { AddEntry } from "./Add.tsx";
@@ -53,6 +53,37 @@ function Sources({ t }: { t: Txn }) {
   );
 }
 
+/** Which pot a charge from savings came out of: the goals' pool, a set-aside, or a goal it bought. */
+function PotChoices({ l, t }: { l: Ledger; t: Txn }) {
+  const pick = (pot: number | null) => l.sortCharge(t.id, SAVINGS, pot);
+  const sets = l.pots.filter((p) => p.kind === "set-aside");
+  const goals = l.pots.filter((p) => p.kind === "goal" && (!p.bought || p.id === t.pot_id));
+  return (
+    <div className="bs-choices bs-pots" onClick={(e) => e.stopPropagation()}>
+      <span className="bs-pots-q">Paid from</span>
+      <button className={"bs-choice" + (t.pot_id == null ? " guess" : "")} onClick={() => pick(null)}>
+        The pool
+      </button>
+      {sets.map((p) => (
+        <button key={p.id} className={"bs-choice" + (t.pot_id === p.id ? " guess" : "")} onClick={() => pick(p.id)}>
+          {p.name}
+        </button>
+      ))}
+      {goals.map((p) => (
+        <button key={p.id} className={"bs-choice" + (t.pot_id === p.id ? " guess" : "")} onClick={() => pick(p.id)} title="Bought it: the pool pays, and it comes off the list">
+          Bought: {p.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What paid, for a charge from savings: "The pool", "Holiday", or the goal it bought ("Wet vacuum"). */
+export function potLabel(l: Ledger, t: Txn): string {
+  const p = l.pots.find((x) => x.id === t.pot_id);
+  return !p ? "The pool" : p.name;
+}
+
 /** shown: drawn open for the Guide's shots, without taking keys. */
 export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn; open: boolean; setOpen: (id: number | null) => void; shown?: boolean }) {
   const [sure, setSure] = useState(false);
@@ -68,7 +99,8 @@ export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn;
         const c = l.categories[Number(e.key) - 1]!.key;
         // The same category confirms one Claude filed unsure
         if (c !== t.category || unconfirmed(t)) l.sortCharge(t.id, c);
-        setOpen(null);
+        // From savings stays open, to say which pot paid
+        if (c !== SAVINGS) setOpen(null);
       } else return;
       e.preventDefault();
     };
@@ -93,6 +125,11 @@ export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn;
           {t.category ? (
             <>
               <span className={"bs-rcat-name" + (unconfirmed(t) ? " un" : "")}>{nameOf(t.category)}</span>
+              {t.category === SAVINGS ? (
+                <small className="bs-rcat-pot" title={l.pots.find((x) => x.id === t.pot_id)?.kind === "goal" ? `Bought: ${potLabel(l, t)}` : `Paid from ${potLabel(l, t).replace("The pool", "the pool")}`}>
+                  {potLabel(l, t)}
+                </small>
+              ) : null}
             </>
           ) : t.guess ? (
             <i>{nameOf(t.guess)}?</i>
@@ -116,15 +153,18 @@ export function Row({ l, t, open, setOpen, shown = false }: { l: Ledger; t: Txn;
         </span>
       </div>
       {open || shown ? (
-        <Choices
-          cats={l.categories}
-          guess={t.category ?? t.guess}
-          onPick={(c) => {
-            if (c !== t.category || unconfirmed(t)) l.sortCharge(t.id, c);
-            setOpen(null);
-          }}
-          mixed
-        />
+        <>
+          <Choices
+            cats={l.categories}
+            guess={t.category ?? t.guess}
+            onPick={(c) => {
+              if (c !== t.category || unconfirmed(t)) l.sortCharge(t.id, c);
+              if (c !== SAVINGS) setOpen(null);
+            }}
+            mixed
+          />
+          {t.category === SAVINGS ? <PotChoices l={l} t={t} /> : null}
+        </>
       ) : null}
     </div>
   );
@@ -134,7 +174,9 @@ export function Register({ l, month, cat, go, addFocus }: { l: Ledger; month: st
   const [open, setOpen] = useState<number | null>(null);
   const months = [...shownMonths(l)].reverse();
   const all = l.monthTxns(month);
-  const txns = cat === UNSORTED ? all.filter((t) => !t.category) : cat ? all.filter((t) => t.category === cat) : all;
+  // The open row stays while it's open, though its category no longer matches: moved to From
+  // savings, it stays to say which pot paid.
+  const txns = cat === UNSORTED ? all.filter((t) => !t.category || t.id === open) : cat ? all.filter((t) => t.category === cat || t.id === open) : all;
   const days = new Map<string, Txn[]>();
   for (const t of txns) days.set(t.date, [...(days.get(t.date) ?? []), t]);
   const sum = (ts: Txn[]) => ts.reduce((a, t) => a + (t.amount == null ? 0 : -t.amount), 0);

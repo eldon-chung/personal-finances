@@ -62,7 +62,7 @@ function Row({ x, act }: { x: PotState; act: PotActions }) {
         {x.kind === "set-aside" ? (
           <MonthPick value={monthOfYear(x)} onSet={(month) => act.change(x.key, { month })} />
         ) : (
-          <span className="sv-edit-first">{x.full ? `${x.fullProjected ? "" : "Since "}${monYear(x.full)}` : "Not at this pace"}</span>
+          <span className="sv-edit-first">{x.bought ? `Bought ${monYear(x.bought)}` : x.full ? `${x.fullProjected ? "" : "Since "}${monYear(x.full)}` : "Not at this pace"}</span>
         )}
       </span>
       <span className="sv-edit-x">

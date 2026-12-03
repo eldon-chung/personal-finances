@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openDb, type Db } from "./db.ts";
-import { addMonths, addPot, bankBalance, bankBalances, changePot, monthsBetween, monthsSaved, nextAfter, plan, planSettings, potProblem, removePot, type PlanSettings } from "./plan.ts";
+import { addMonths, addPot, fromSavings, bankBalance, bankBalances, changePot, monthsBetween, monthsSaved, nextAfter, plan, planSettings, potProblem, removePot, type PlanSettings } from "./plan.ts";
 
 // Every figure here is made up.
 
@@ -196,4 +196,36 @@ test("what a change can't be", () => {
   assert.equal(potProblem({ month: 6 }, "goal"), "A set-aside's month is 1 to 12.");
   assert.equal(potProblem({ month: 13 }, "set-aside"), "A set-aside's month is 1 to 12.");
   assert.equal(potProblem({ name: "Sofa", target: 0, month: 6 }, "set-aside"), null);
+});
+
+test("paid from savings: out of the pool, not the month's spending; buying a goal takes it off the list", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0); // $1,000 left
+  month(d, "2026-11", 3000, 2000, 0);
+  bankImport(d, "2026-10-01", "2026-11-30");
+  // A $50 treat from the pool in November, and the first goal bought for $450 the same month
+  txn(d, 2, "2026-11-15", -50, "spend");
+  txn(d, 2, "2026-11-20", -450, "spend");
+  const ids = (d.prepare("select id from txns order by id desc limit 2").all() as { id: number }[]).map((r) => r.id);
+  d.prepare("update txns set category = 'savings', pot_id = null where id = ?").run(ids[1]!);
+  d.prepare("update txns set category = 'savings', pot_id = ? where id = ?").run(0, ids[0]!);
+  const paid = fromSavings(d).map((x) => (x.pot === "0" ? { ...x, pot: "a" } : x));
+  assert.deepEqual(monthsSaved(d)[1]!.out, 200000); // the $500 from savings isn't November's spending
+  const p = plan(d, SETTINGS, paid);
+  const [oct, nov, dec] = p.schedule;
+  assert.deepEqual([oct!.pool, oct!.ready], [80000, ["a"]]);
+  // November: $800 in, $500 out; the first goal is bought, so only the $900 one is left to fill.
+  assert.deepEqual([nov!.toPool, nov!.fromPool, nov!.pool, nov!.poolCap, nov!.ready], [60000, 50000, 90000, 90000, ["b"]]);
+  assert.equal(p.pots.find((x) => x.key === "a")!.bought, "2026-11");
+  assert.equal(p.pool.target, 90000);
+  // With the pool full again, December's $800 isn't set aside (less the trip's slice).
+  assert.equal(dec?.toPool ?? 0, 0);
+});
+
+test("paid from a set-aside: out of it, as the trip's charges", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0);
+  bankImport(d, "2026-10-01", "2026-10-31");
+  const p = plan(d, SETTINGS, [{ month: "2026-10", pot: "trip", cents: 5000 }]);
+  assert.deepEqual([p.schedule[0]!.put.trip, p.schedule[0]!.spent.trip, p.schedule[0]!.balance.trip], [20000, 5000, 15000]);
 });

@@ -75,7 +75,8 @@ export function apiAsk(): Ask | null {
  * the categories Claude is sure of. Returns every guess, sure or not.
  */
 export async function categorise(db: Db, ask: Ask, ids?: number[]): Promise<Guess[]> {
-  const cats = db.prepare("select key, name from categories order by sort").all() as { key: string; name: string }[];
+  // From savings is his to choose, charge by charge: never Claude's.
+  const cats = db.prepare("select key, name from categories where key != 'savings' order by sort").all() as { key: string; name: string }[];
   const keys = cats.map((c) => c.key);
   const rows = db
     .prepare(

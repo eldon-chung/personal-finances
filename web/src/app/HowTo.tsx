@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { Ledger, Txn } from "../data.ts";
-import { toConfirm } from "../data.ts";
+import { SAVINGS, toConfirm } from "../data.ts";
 import { AddEntry } from "./Add.tsx";
 import { Choices, filedOf, span } from "./Listing.tsx";
 import { Limits } from "./Limits.tsx";
@@ -21,6 +21,7 @@ export const HOWTOS: [string, string][] = [
   ["add", "Add a cash or PayLah payment"],
   ["limit", "Set a limit"],
   ["save", "Save for something new"],
+  ["from-savings", "Pay for something from savings"],
   ["upload", "Upload a statement"],
 ];
 
@@ -80,6 +81,8 @@ export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Pla
   const t = recent.find((x) => x.category === first?.key && !toConfirm(x) && x.status === "posted") ?? recent.find((x) => !!x.category && !toConfirm(x));
   const other = second && second.key !== t?.category ? second : cats.find((c) => c.key !== t?.category);
   const moved: Txn | undefined = t && other ? { ...t, category: other.key, category_by: "eldon" } : undefined;
+  // A picture of a charge paid from savings (no id of a real one, so a tap changes nothing)
+  const fromSavings: Txn | undefined = t ? { ...t, id: -1, category: SAVINGS, category_by: "eldon", pot_id: null } : undefined;
 
   const lead = first;
   const last = l.imports[0];
@@ -101,7 +104,7 @@ export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Pla
                   {one.n} lines · {fig(one.total, true)}
                 </span>
               </div>
-              <Choices cats={cats} guess={filedOf(one)} onPick={noop} mixed={false} onMixed={noop} />
+              <Choices cats={cats.filter((c) => c.key !== "savings")} guess={filedOf(one)} onPick={noop} mixed={false} onMixed={noop} />
             </div>
           </Step>
           <Step n={3} text="It's struck through and leaves the list. Its later charges go the same way.">
@@ -198,6 +201,18 @@ export function HowTos({ l, today, plan }: { l: Ledger; today: string; plan: Pla
           </Step>
           <Step n={2} text="It shares the pool with your other goals. It's ready once the pool covers its price: the calendar shows the month, beside the others'." />
           <Step n={3} text="Something that comes round every year, such as a trip, goes under Set aside instead, with the month it's needed. It takes a slice every month, before the pool." />
+        </HowTo>
+      ) : null}
+
+      {fromSavings && l.pots.length ? (
+        <HowTo id="from-savings" title="Pay for something from savings">
+          <Step n={1} wide text={`Find the charge in the Register and tap its category, then From savings (or ${l.categories.findIndex((c) => c.key === SAVINGS) + 1}). Then which pot paid: the pool, a set-aside (a trip's charges), or Bought: the goal it bought.`}>
+            <section className="bs-rday">
+              <Row l={l} t={fromSavings} open={false} shown setOpen={noop} />
+            </section>
+          </Step>
+          <Step n={2} text="It leaves the month's spending and its limit. On Savings it comes out of that pot that month, and a goal bought leaves the pool's list." />
+          <Step n={3} text="Unconfirmed doesn't offer it: it's one charge at a time, never a payee's answer." />
         </HowTo>
       ) : null}
 

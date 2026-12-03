@@ -86,6 +86,8 @@ const noop = () => {};
 export function Guide({ l, today }: { l: Ledger; today: string }) {
   const { plan } = usePlan();
   const cats = l.categories;
+  // Unconfirmed's answers: From savings is one charge at a time, on the Register
+  const sortCats = cats.filter((c) => c.key !== "savings");
   const nameOf = (k: string | null | undefined) => cats.find((c) => c.key === k)?.name ?? "";
   const { day, days } = dayOf(l, today);
   const waiting = l.queue.reduce((a, p) => a + p.n, 0);
@@ -116,7 +118,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
   const logged: Txn = pick((t) => t.status === "logged") ?? {
     id: -1, date: today, posted: null, amount: -1250, foreign_currency: null, foreign_amount: null,
     payee: "chicken rice", name: "chicken rice", kind: "spend", category: lead?.key ?? null, category_by: "eldon",
-    guess: null, status: "logged", account: "wallet", sources: [{ source: "bot", import_id: null, page: null, file: false }],
+    guess: null, status: "logged", pot_id: null, account: "wallet", sources: [{ source: "bot", import_id: null, page: null, file: false }],
   };
   const regRows: [Txn | undefined, Record<string, number>][] = [
     [fromStatement, { cat: 1, src: 2 }],
@@ -228,7 +230,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
                     {one.n} lines · {fig(one.total, true)}
                   </span>
                 </div>
-                <Choices cats={cats} guess={one.guesses[0]?.category ?? null} onPick={noop} mixed={false} onMixed={noop} />
+                <Choices cats={cats.filter((c) => c.key !== "savings")} guess={one.guesses[0]?.category ?? null} onPick={noop} mixed={false} onMixed={noop} />
               </div>
             ) : null}
             {one ? (
@@ -361,7 +363,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           <tbody>
             <tr><th><K>j</K> <K>k</K> or <K>↓</K> <K>↑</K></th><td>Move</td></tr>
             <tr><th><K>↵</K></th><td>Confirm where it's filed</td></tr>
-            <tr><th><K>1</K>–<K>{cats.length}</K></th><td>{cats.map((c) => c.name).join(", ")}</td></tr>
+            <tr><th><K>1</K>–<K>{sortCats.length}</K></th><td>{sortCats.map((c) => c.name).join(", ")}</td></tr>
             <tr><th><K>m</K></th><td>Mixed, or one answer again</td></tr>
             <tr><th><K>a</K></th><td>A mixed payee's lines, each where it's filed</td></tr>
             <tr><th><K>s</K></th><td>Its whole section, as filed</td></tr>
@@ -427,7 +429,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 7, text: "The full months as columns, the last one inked; the dashed line is the limit. Tap them for the category's page.", wide: true },
             { n: 8, text: `Tracked, no limit: the other ${others.length}.` },
             ...(anyUnsorted ? [{ n: 9, text: "In no category: only when Claude couldn't file it, or a payment added for later." }] : []),
-            { n: 10, text: "Everything out in the month." },
+            { n: 10, text: "Everything out in the month, less what was paid from savings: that's apart, under it." },
             { text: "On the phone: the last two full months and this one." },
           ]}
         />
@@ -484,6 +486,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
             { n: 6, text: "For what was logged or added. Tap twice." },
             { n: 7, text: "cr: money back." },
             { term: "Seen on:", text: "Statement · Text, UOB's text shared to the bot · Bot · Added, on this page. A charge seen twice counts once, and lists both." },
+            { term: "From savings:", text: "for what the pots paid. Pick it, then which pot paid: the pool, a set-aside (a trip's charges), or a goal it bought. It leaves the month's spending and its limit, and comes out of that pot on Savings. One charge at a time: never a payee's answer." },
           ]}
         />
       </Part>
@@ -554,6 +557,7 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
               { term: "Set aside", text: "first: each takes a slice every month, sized to be ready by its month. A month that leaves less is shared between them." },
               { term: "Saving for", text: "one pool, from what's left after. A goal is ready once the pool covers it; once it covers them all, the rest isn't set aside." },
               { text: "A month you spend more than came in puts nothing in, and takes nothing out." },
+              { term: "Paid from savings", text: "(From savings, on the Register): “−… paid” under the pot it came out of. A goal bought says Bought, and leaves the pool's list; the pool then fills for the rest." },
               { term: "Below:", text: "what you kept each month the downloads cover, and the banks' balances after them, split into set aside, saving for and not set aside." },
               { term: "Pots,", text: "at the foot: change a name or an amount and it's saved when you leave it. A set-aside's month; Remove, tapped twice; a new one on the last line." },
               { text: "On the phone: months down; the set-asides and the pool across, and the goals that become ready that month." },
@@ -662,6 +666,8 @@ export function Guide({ l, today }: { l: Ledger; today: string }) {
           <dd>Goals, such as the wet vacuum, sharing one pool filled from what's left.</dd>
           <dt>Ready</dt>
           <dd>A goal the pool covers: buy it whenever you like.</dd>
+          <dt>From savings</dt>
+          <dd>A charge the pots paid for: not the month's spending, and under no limit.</dd>
         </dl>
       </Part>
     </div>

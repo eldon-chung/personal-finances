@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Db } from "./db.ts";
 import { categorise, type Ask } from "./claude.ts";
 import {
-  confirm, importDbs, importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
+  SAVINGS, confirm, importDbs, importFile, importStatement, imports, logEntry, monthSpending, payeeName, removeEntry, setCategory, setMixed, sortPayee, sortQueue, sources, uncategorised, unsort,
 } from "./ledger.ts";
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { isDbsHistory, parseDbsHistory } from "./parse/dbs-history.ts";
@@ -56,7 +56,7 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     if (!MONTH.test(m)) return reply.code(400).send({ error: "Try a month like 2026-11." });
     const txns = db
       .prepare(
-        `select t.id, t.date, t.posted, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.kind, t.category, t.category_by, t.guess, t.status, a.kind as account
+        `select t.id, t.date, t.posted, t.amount, t.foreign_currency, t.foreign_amount, t.payee, t.kind, t.category, t.category_by, t.guess, t.status, t.pot_id, a.kind as account
          from txns t join accounts a on a.id = t.account_id
          where substr(t.date, 1, 7) = ? and t.kind in ('spend', 'refund') order by t.date desc, t.id desc`,
       )
@@ -77,12 +77,15 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
     return { spending: monthSpending(db, thisMonth()) };
   });
 
-  app.put<{ Params: { id: string }; Body: { category: string } }>("/api/txns/:id/category", async (req, reply) => {
+  /** A charge's category. For From savings, pot: the pot that paid (a set-aside, or a goal it bought); none for the pool. */
+  app.put<{ Params: { id: string }; Body: { category: string; pot?: number | null } }>("/api/txns/:id/category", async (req, reply) => {
     const id = Number(req.params.id);
     const ok = db.prepare("select 1 from categories where key = ?").get(req.body?.category ?? "");
     if (!ok) return reply.code(400).send({ error: "No such category." });
+    const pot = req.body.pot ?? null;
+    if (pot != null && (req.body.category !== SAVINGS || !potKind(db, Number(pot)))) return reply.code(400).send({ error: "No such pot." });
     try {
-      return { changed: setCategory(db, id, req.body.category, "eldon") };
+      return { changed: setCategory(db, id, req.body.category, "eldon", pot == null ? null : Number(pot)) };
     } catch {
       return reply.code(404).send({ error: "No such transaction." });
     }
@@ -100,7 +103,8 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
   /** Several answers at once: "Confirm all". */
   app.post<{ Body: { payees: { key: string; category: string }[]; charges: { id: number; category: string }[]; mixed: string[] } }>("/api/confirm", async (req, reply) => {
     const { payees = [], charges = [], mixed = [] } = req.body ?? {};
-    const known = new Set((db.prepare("select key from categories").all() as { key: string }[]).map((c) => c.key));
+    // Answers for a payee are its rule: From savings is never one.
+    const known = new Set((db.prepare("select key from categories where key != 'savings'").all() as { key: string }[]).map((c) => c.key));
     const ok =
       Array.isArray(payees) && payees.every((p) => typeof p?.key === "string" && p.key && known.has(p.category)) &&
       Array.isArray(charges) && charges.every((c) => Number.isInteger(c?.id) && known.has(c.category)) &&
@@ -187,6 +191,11 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
   /** What he kept each month and what it fills: the set-asides, then his goals. */
   app.get("/api/plan", async () => plan(db));
 
+  /** His pots, for choosing which paid a charge from savings: set-asides, then goals (and whether one's been bought). */
+  app.get("/api/pots", async () => ({
+    pots: db.prepare("select p.id, p.kind, p.name, (p.kind = 'goal' and exists (select 1 from txns t where t.pot_id = p.id)) as bought from pots p order by p.kind = 'goal', p.sort, p.id").all().map((r) => ({ ...r, bought: !!(r as { bought: number }).bought })),
+  }));
+
   // His pots, set on the Savings tab. Each change answers with the plan as it now stands.
   app.post<{ Body: { kind: PotKind; name: string; target: number; month?: number } }>("/api/pots", async (req, reply) => {
     const b = req.body ?? ({} as never);
@@ -228,6 +237,7 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
       return { changed: 0 };
     }
     if (!db.prepare("select 1 from categories where key = ?").get(category ?? "")) return reply.code(400).send({ error: "No such category." });
+    if (category === SAVINGS) return reply.code(400).send({ error: "From savings is for one charge at a time." });
     return { changed: sortPayee(db, key, category!) };
   });
 

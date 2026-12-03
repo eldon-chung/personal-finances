@@ -32,11 +32,16 @@
 .ledger .sv-cal td.sv-c.b3 { background: oklch(0.6 0.09 50); color: var(--paper); }
 .ledger .sv-cal td.sv-c.b4 { background: oklch(0.34 0.05 42); color: var(--paper); }
 .ledger .sv-cal td.sv-c.sv-after { background: none; }
+/* A goal after the month it was bought: off the list */
+.ledger .sv-cal td.sv-c.sv-gone { background: none; }
 .ledger .sv-cal td.sv-c.sv-due { box-shadow: inset 0 -3px 0 var(--red); }
 .ledger .sv-c-v { display: block; font-weight: 650; font-size: 15px; }
 .ledger .sv-c-v.sv-nil { font-weight: 500; color: var(--faint); }
 .ledger .sv-c-put { display: block; font-size: 12px; opacity: 0.8; }
 .ledger .sv-c-full { display: block; font: 700 11px var(--table); text-transform: uppercase; letter-spacing: 0.06em; }
+/* Paid from savings: what came out of a pot that month */
+.ledger .sv-c-out { font-style: italic; }
+.ledger .sv-turned-ready .sv-bought { font-style: italic; }
 .ledger .sv-cal td.sv-fullat { vertical-align: middle; font-weight: 650; white-space: nowrap; padding-left: 14px; }
 .ledger .sv-cal .sv-left td, .ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest td, .ledger .sv-cal .sv-rest th { font-size: 14px; }
 .ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest th { font: 500 14.5px var(--serif); color: var(--mute); }

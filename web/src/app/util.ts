@@ -37,7 +37,10 @@ export function dayOf(l: Ledger, today: string) {
 }
 
 export const capped = (cs: Category[]) => cs.filter((c) => c.capped);
-export const tracked = (cs: Category[]) => cs.filter((c) => !c.capped);
+/** Tracked with no limit; From savings is apart (it isn't the month's spending). */
+export const tracked = (cs: Category[]) => cs.filter((c) => !c.capped && c.key !== "savings");
+/** From savings, if there's the category */
+export const savingsCat = (cs: Category[]) => cs.filter((c) => c.key === "savings");
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

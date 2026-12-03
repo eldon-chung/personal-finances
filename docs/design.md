@@ -141,6 +141,13 @@ B and C keep The Ledger's paper. Both put the kept table and the bank split unde
 - **Pots:** the goals have no order, so Move up went; beside each goal, the month it's ready.
 - **Phone:** the turned table has the set-asides, the Pool, and a Ready column naming the goals that become ready that month ("All ready" when the pool covers them all).
 
+**Paid from savings** (his decision, "Any charge"; built the same evening):
+- **Register:** From savings is the last category. Picking it keeps the row open, with a **Paid from** row under the categories: The pool (the default), each set-aside, and "Bought:" each goal not yet bought. The row then reads "From savings" with the pot in small italics. In a category's Register, the row stays while it's open, though it no longer matches.
+- **Phone:** the chosen pot stays in its place under "Paid from" (the categories' chosen one still goes to the top as "Filed:").
+- **Savings:** "−… paid", in italics, under what went in, in the pot that paid. A bought goal reads "Bought" in the darkest step that month and is blank after; its Ready column says "Bought Dec 2026", as Pots does. The Pool's wanted figure and its shading go by the goals still to buy ("For the washing machine"). The phone's Ready column names "Bought: …" in italics.
+- **Markets:** under All spending, a "Paid from savings, not in the spending above" group, and All spending leaves it out.
+- **Unconfirmed** doesn't offer it (an answer there can be a payee's rule). The Guide has the word, notes in Register, Markets and Savings, and a how-to, "Pay for something from savings".
+
 ## The bot's replies
 
 Printed slips (picked from direction B):

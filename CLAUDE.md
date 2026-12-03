@@ -2,20 +2,22 @@
 
 Personal finances: a platform Eldon is building with Claude to track his spending, his net worth over time and his investments, and to plan ahead. Just for him.
 
-**Status (2026-12-03):**
+**Status (2026-12-04):**
 - **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the OptiPlex since 2026-12-03 (on the ODROID before): parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
 - **The screen, "The Ledger", has had six design rounds** (`docs/design.md`), along with the bot's slip replies. He's content with it for now ("ok good", 2026-12-03). **Deployed 2026-12-03 10:37**, with his confirming from the design session (the design database became the live one).
-- **The Savings tab** (big purchases) is built on `main` and runs on the dev servers; not deployed yet.
+- **The Savings tab** (big purchases), **DBS's downloads** and **paying from savings** are built on `main` and run on the dev servers; not deployed yet.
 
 What it's for, what's decided and the open questions are in `docs/product.md`. Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
 
 ## Next sessions
 
-1. **The Savings tab: built, not deployed.** He picked C, Schedule (2026-12-03), and it's built properly (`docs/design.md`, "Savings, round 1"): the forward calendar, Kept, the UOB split, and Pots at the foot, where he sets them (table `pots`, schema 5; `server/plan.ts`). The Guide has its part and a how-to.
-   - **Deploy when he says.** Migration 5 adds `pots` with his four (the trips at $3k each by June, then the vacuum and the washer at $2k).
-   - Still to ask: whether a discretionary buy can come out of a pot. One answer covers buying a goal from its pot, which nothing handles yet (`docs/product.md`, "Buying from a pot"); the vacuum fills in January at his pace. Have him check "How the page works it out" too.
-   - **DBS:** the statement he put in (`~/finance-samples/dbs-statement.pdf`) is page pictures from a web PDF tool, with no text, so it can't be parsed. Ask for DBS's own download, or a CSV.
-   - **Insurance claims:** he wants to track what he might claim (2026-12-03). Interview first (`docs/product.md`, "Insurance claims").
+1. **Savings, DBS and paying from savings: built, not deployed** (2026-12-03, evening). See `docs/design.md` ("Savings, round 1", then "One pool for the goals" and "Paid from savings") and `docs/product.md` ("Decided (2026-12-03, evening)", "Buying from a pot", "How the page works it out").
+   - **Savings:** his pick, C (Schedule): the forward calendar, Kept, The banks, and Pots at the foot, where he sets them (`server/plan.ts`). The goals share **one pool**, and each is ready once the pool covers its price (his idea).
+   - **DBS:** digibank's transaction history (.tsv, or .csv) is read by `server/parse/dbs-history.ts`. PayLah top-ups come in as PayLah payments, sorted one by one, or they meet what was logged on the bot. His file is `~/finance-samples/transaction_history.tsv`. Of the two he sent first, the PDF has no text and the .xlsx isn't imported (the scrambler reads it).
+   - **Paying from savings:** the category From savings, with the pot that paid (`txns.pot_id`; null is the pool). It's chosen on the Register.
+   - **Deploy when he says.** The live database is at schema 4. Migration 5 adds `pots` with his four (the trips at $3k each by June, then the vacuum and the washer at $2k). Migration 6 adds a download's stated balance, and 7 adds From savings. After deploying, he uploads the DBS file on Statements himself: Claude sorts its PayLah payments, with his key.
+   - **Have him check** "How the page works it out" (`docs/product.md`).
+   - **Insurance claims:** he wants to track what he might claim (2026-12-03): physio, psych and therapy, through his employer's benefit, paid back by GIRO. Interview first (`docs/product.md`, "Insurance claims"). Automating the claims comes later.
 2. **Deployed 2026-12-03 10:37** (image `4c481a9f…`). How it went:
    - The live database still ended at charge 707, so the design database became the live one: integrity ok, schema 4, 707 charges, 116 he confirmed, 167 payee rules.
    - The live database before is `/drive/finances/backups/before-ledger-2026-12-03.db` (that name escapes the app's pruning of `finances-*.db`). The old image is kept as `finances:2026-12-01`. To roll back: stop, put that file back as `finances.db`, and start with `image: finances:2026-12-01`.
@@ -23,7 +25,7 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
      - Check the slips' bars on his phone (an open question in `docs/product.md`).
      - Optionally, upload his two downloads again on Statements. Their imports have no kept PDF; uploading links their charges and adds nothing twice.
 3. **More design rounds on The Ledger,** whenever he has comments (`docs/design.md`, which has each round and his picks).
-   - `data/design` stopped at the deploy (2026-12-03), and the live data moves on from there. Before a round, refresh it from the live database with `vacuum into` (safe while the app runs). Never copy the other way again.
+   - `data/design` stopped at the deploy (2026-12-03), and the live data moves on from there. Since then it has had his DBS file uploaded, and migrations 5–7 (`data/design/finances.before-dbs.db` is from before the upload). Before a round, refresh it from the live database with `vacuum into` (safe while the app runs). Never copy the other way again.
    - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.74.124.112 npm run dev:web`. He looks at `http://eldon-optiplex5060:5181/?today=2026-11-24` on his desktop and phone.
    - Writes there land in `data/design`: a copy of the live data with Claude's guesses for the 209 charges it was unsure of, and his confirming since. `data/design/finances.before-round5.db` is that copy as it was before round 5 filed them.
    - The rounds:

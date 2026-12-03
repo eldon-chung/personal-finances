@@ -3,7 +3,7 @@
 
 import type { Ledger, Month } from "../data.ts";
 import { monthName } from "../format.ts";
-import { capped, change, chgClass, fig, fullMonths, shownMonths, spentIn, tracked } from "./util.ts";
+import { capped, change, chgClass, fig, fullMonths, savingsCat, shownMonths, spentIn, tracked } from "./util.ts";
 import { M } from "./marks.tsx";
 
 /** The full months as small columns, the last one inked, with the limit as a hairline. */
@@ -160,6 +160,16 @@ export function Markets({ l, go, only }: { l: Ledger; go: Go; only?: string[] })
             </td>
           </tr>
         </tbody>
+        {savingsCat(l.categories).filter(shows).filter((c) => months.some((m) => spentIn(m, c.key))).length ? (
+          <tbody className="bs-tracked bs-fromsav">
+            <tr className="bs-sub">
+              <th colSpan={months.length + 4}>
+                Paid from savings, not in the spending above
+              </th>
+            </tr>
+            {savingsCat(l.categories).filter(shows).map((c) => row(c, true))}
+          </tbody>
+        ) : null}
       </table>
     </section>
   );

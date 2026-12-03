@@ -508,17 +508,22 @@ export function isMixed(db: Db, key: string): boolean {
   return !!key && !!db.prepare("select 1 from payee_mixed where payee_key = ?").get(key);
 }
 
+/** The category for a charge paid from savings: one charge at a time, by Eldon, never a payee's rule. */
+export const SAVINGS = "savings";
+
 /**
  * Sets a transaction's category. Eldon's and Claude's choices also teach the payee's rule, and
  * the payee's other uncategorised (or rule-set) transactions follow it, unless the payee is
- * mixed. Eldon's own choices are never overwritten by Claude's.
+ * mixed. Eldon's own choices are never overwritten by Claude's. From savings is only ever his,
+ * for this charge alone, with the pot that paid (null: the goals' pool).
  */
-export function setCategory(db: Db, txnId: number, category: string, by: "claude" | "eldon"): number {
+export function setCategory(db: Db, txnId: number, category: string, by: "claude" | "eldon", pot: number | null = null): number {
   return tx(db, () => {
     const t = db.prepare("select payee, category_by from txns where id = ?").get(txnId) as { payee: string; category_by: string | null } | undefined;
     if (!t) throw new Error("No such transaction");
-    if (by === "claude" && t.category_by === "eldon") return 0;
-    db.prepare("update txns set category = ?, category_by = ? where id = ?").run(category, by, txnId);
+    if (by === "claude" && (t.category_by === "eldon" || category === SAVINGS)) return 0;
+    db.prepare("update txns set category = ?, category_by = ?, pot_id = ? where id = ?").run(category, by, category === SAVINGS ? pot : null, txnId);
+    if (category === SAVINGS) return 1;
     const key = payeeKey(t.payee);
     if (!key || isMixed(db, key)) return 1;
     const rule = db.prepare("select by from payee_rules where payee_key = ?").get(key) as { by: string } | undefined;
@@ -543,6 +548,7 @@ export function setCategory(db: Db, txnId: number, category: string, by: "claude
  * hand. A mixed payee stops being mixed. Returns how many charges changed.
  */
 export function sortPayee(db: Db, key: string, category: string): number {
+  if (category === SAVINGS) throw new Error("From savings is for one charge at a time.");
   return tx(db, () => {
     db.prepare("delete from payee_mixed where payee_key = ?").run(key);
     db.prepare("insert into payee_rules (payee_key, category, by) values (?, ?, 'eldon') on conflict (payee_key) do update set category = excluded.category, by = 'eldon', at = datetime('now')").run(key, category);
@@ -572,7 +578,7 @@ export function confirm(db: Db, c: Confirm): number {
     for (const k of c.mixed) setMixed(db, k, true);
     let n = 0;
     for (const p of c.payees) n += sortPayee(db, p.key, p.category);
-    for (const x of c.charges) n += Number(db.prepare("update txns set category = ?, category_by = 'eldon' where id = ? and kind in ('spend', 'refund')").run(x.category, x.id).changes);
+    for (const x of c.charges) n += Number(db.prepare("update txns set category = ?, category_by = 'eldon', pot_id = null where id = ? and kind in ('spend', 'refund')").run(x.category, x.id).changes);
     return n;
   });
 }
@@ -691,7 +697,7 @@ export function unsort(db: Db, ids: number[], keys: string | string[] = [], unmi
     let n = 0;
     for (const id of ids)
       n += Number(
-        db.prepare("update txns set category = guess, category_by = case when guess is null then null else 'claude' end where id = ? and kind in ('spend', 'refund')").run(id).changes,
+        db.prepare("update txns set category = guess, category_by = case when guess is null then null else 'claude' end, pot_id = null where id = ? and kind in ('spend', 'refund')").run(id).changes,
       );
     for (const key of typeof keys === "string" ? [keys] : keys) db.prepare("delete from payee_rules where payee_key = ? and by = 'eldon'").run(key);
     for (const key of unmix) setMixed(db, key, false);

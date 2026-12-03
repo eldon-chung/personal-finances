@@ -153,6 +153,14 @@ const SCHEMA = [
   `
   alter table imports add column balance integer;
   `,
+  // 7: charging a charge to savings (Eldon, 2026-12-03). It's filed under "From savings", which
+  // has no limit, so it leaves its old category's figures everywhere. pot_id says what paid: a
+  // set-aside (a trip), a goal it bought, or, when null, the goals' pool. (Kept by hand, not as a
+  // foreign key: removing a pot sets it back to the pool.)
+  `
+  insert into categories (key, name, capped, sort) values ('savings', 'From savings', 0, 8);
+  alter table txns add column pot_id integer;
+  `,
 ];
 
 export type Db = DatabaseSync;

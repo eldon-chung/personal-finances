@@ -313,6 +313,10 @@
 .ledger .bs-rx { font-size: 12.5px !important; color: var(--mute) !important; }
 .ledger .bs-rx.bs-sure { color: var(--red) !important; }
 .ledger .bs-rrow-wrap .bs-choices { padding: 0 6px 9px; }
+/* From savings: which pot paid, under the categories */
+.ledger .bs-pots { margin-top: -2px; }
+.ledger .bs-pots-q { grid-column: 1 / -1; padding: 4px 0 4px 2px; font: italic 500 12.5px var(--table); color: var(--hint); }
+.ledger .bs-rcat-pot { font: italic 500 12px var(--table); color: var(--hint); overflow: hidden; text-overflow: ellipsis; }
 .ledger .bs-choice.guess.cur { background: var(--ink); }
 
 .ledger .bs-reg-sum { font-size: 14px; }
@@ -691,6 +695,9 @@
   .ledger .bs-narrow { display: inline; }
   .ledger .bs-choice.guess::before { content: "Filed:"; font-weight: 500; opacity: 0.8; margin-right: 2px; }
   .ledger .bs-sec-bar .bs-choice.guess::before { content: none; }
+  /* Which pot paid: the chosen one stays in its place, under "Paid from" */
+  .ledger .bs-pots .bs-choice.guess { grid-column: auto; order: 0; }
+  .ledger .bs-pots .bs-choice.guess::before { content: none; }
   .ledger .bs-sec-head { flex-wrap: wrap; row-gap: 0; }
   .ledger .bs-sec { margin-top: 30px; }
   .ledger .bs-lcols + .bs-sec { margin-top: 12px; }

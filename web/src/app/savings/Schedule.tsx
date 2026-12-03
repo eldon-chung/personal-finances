@@ -69,6 +69,7 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
   const gs = goals(p);
   const firstSet = sets[0];
   const firstGoal = gs[0];
+  const toBuy = gs.filter((g) => !g.bought);
   const span = months.length + 3;
 
   const setCell = (x: PotState, m: PlanMonth, i: number) => {
@@ -84,6 +85,7 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
           <>
             <span className="sv-c-v">{fig(v)}</span>
             <span className="sv-c-put">{put ? `+${fig(put)}` : full ? "" : "+0"}</span>
+            {m.spent[x.key] ? <span className="sv-c-put sv-c-out">−{fig(m.spent[x.key]!)} paid</span> : null}
             {full && <span className="sv-c-full">Full</span>}
           </>
         )}
@@ -96,13 +98,17 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
   const poolCell = (m: PlanMonth) => {
     const full = p.pool.all === m.month;
     return (
-      <td key={m.month} className={"num sv-c " + (!m.pool && !m.toPool ? "sv-after" : stepOf(m.pool, p.pool.target)) + (m.projected ? " sv-proj" : "")}>
-        {!m.pool && !m.toPool ? (
+      <td key={m.month} className={"num sv-c " + (!m.pool && !m.toPool && !m.fromPool ? "sv-after" : stepOf(m.pool, m.poolCap)) + (m.projected ? " sv-proj" : "")}>
+        {!m.pool && !m.toPool && !m.fromPool ? (
           <span className="sv-c-v sv-nil">–</span>
         ) : (
           <>
-            <span className="sv-c-v">{fig(m.pool)}</span>
-            <span className="sv-c-put">{m.toPool ? `+${fig(m.toPool)}` : full || m.pool >= p.pool.target ? "" : "+0"}</span>
+            <span className={"sv-c-v" + (m.pool < 0 ? " sv-neg" : "")}>
+              {m.pool < 0 ? "−" : ""}
+              {fig(m.pool)}
+            </span>
+            <span className="sv-c-put">{m.toPool ? `+${fig(m.toPool)}` : full || m.pool >= m.poolCap ? "" : "+0"}</span>
+            {m.fromPool ? <span className="sv-c-put sv-c-out">−{fig(m.fromPool)} paid</span> : null}
             {full && <span className="sv-c-full">All ready</span>}
           </>
         )}
@@ -110,8 +116,15 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
     );
   };
 
-  /** A goal's month: blank until the pool covers it; "Ready" the first month it does, shaded after. */
+  /** A goal's month: blank until the pool covers it; "Ready" the first month it does, shaded after.
+   *  "Bought" the month a charge from savings bought it, and nothing after. */
   const goalCell = (x: PotState, m: PlanMonth, i: number) => {
+    if (x.bought && x.bought <= m.month)
+      return (
+        <td key={m.month} className={"num sv-c sv-goal " + (x.bought === m.month ? "b4" : "sv-gone") + (m.projected ? " sv-proj" : "")}>
+          {x.bought === m.month ? <span className="sv-c-full">Bought</span> : null}
+        </td>
+      );
     const ready = m.ready.includes(x.key);
     const first = ready && !months[i - 1]?.ready.includes(x.key);
     return (
@@ -123,7 +136,9 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
   };
 
   const readyAt = (x: PotState) =>
-    x.kind === "set-aside" && x.short > 0 ? (
+    x.bought ? (
+      <span>Bought {monYear(x.bought)}</span>
+    ) : x.kind === "set-aside" && x.short > 0 ? (
       <span className="sv-neg">Short {fig(x.short)}</span>
     ) : x.full ? (
       <span className={x.fullProjected ? "sv-proj" : ""}>{monYear(x.full)}</span>
@@ -202,7 +217,7 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
               <tr className="sv-pot sv-pool">
                 <th scope="row">
                   Pool
-                  <small>{gs.length > 1 ? `For ${allOf(gs.length)}` : null}</small>
+                  <small>{toBuy.length > 1 ? `For ${allOf(toBuy.length)}` : toBuy.length === 1 && gs.length > 1 ? `For the ${toBuy[0]!.name.toLowerCase()}` : null}</small>
                   <M at="pool" />
                 </th>
                 <td className="num sv-want">{fig(p.pool.target)}</td>
@@ -244,6 +259,7 @@ export function Calendar({ p, cut }: { p: Plan; cut?: number }) {
 export function Turned({ p, cut }: { p: Plan; cut?: number }) {
   const sets = setAsides(p);
   const gs = goals(p);
+  const toBuy = gs.filter((g) => !g.bought);
   const months = cut ? p.schedule.slice(0, cut) : p.schedule;
   const firstGoal = gs[0]?.key;
   return (
@@ -274,6 +290,7 @@ export function Turned({ p, cut }: { p: Plan; cut?: number }) {
       <tbody>
         {months.map((m, i) => {
           const fresh = gs.filter((g) => m.ready.includes(g.key) && !months[i - 1]?.ready.includes(g.key));
+          const bought = gs.filter((g) => g.bought === m.month);
           return (
             <tr key={m.month}>
               <th scope="row" className={m.projected ? "sv-proj" : ""}>
@@ -294,11 +311,17 @@ export function Turned({ p, cut }: { p: Plan; cut?: number }) {
               })}
               {gs.length > 0 && (
                 <>
-                  <td className={"num sv-c " + (!m.pool ? "sv-after" : stepOf(m.pool, p.pool.target)) + (m.projected ? " sv-proj" : "")}>
-                    {!m.pool ? <span className="sv-c-v sv-nil">–</span> : fig(m.pool)}
+                  <td className={"num sv-c " + (!m.pool ? "sv-after" : stepOf(m.pool, m.poolCap)) + (m.projected ? " sv-proj" : "")}>
+                    {!m.pool ? <span className="sv-c-v sv-nil">–</span> : (m.pool < 0 ? "−" : "") + fig(m.pool)}
+                    {m.fromPool ? <span className="sv-c-put sv-c-out">−{fig(m.fromPool)}</span> : null}
                   </td>
                   <td className={"sv-turned-ready" + (m.projected ? " sv-proj" : "")}>
-                    {p.pool.all === m.month && gs.length > 1 ? <b>All ready</b> : fresh.map((g) => <span key={g.key}>{g.name}</span>)}
+                    {bought.map((g) => (
+                      <span key={g.key} className="sv-bought">
+                        Bought: {g.name}
+                      </span>
+                    ))}
+                    {p.pool.all === m.month && toBuy.length > 1 ? <b>All ready</b> : fresh.map((g) => <span key={g.key}>{g.name}</span>)}
                     <M at="full" when={fresh.some((g) => g.key === firstGoal)} />
                   </td>
                 </>

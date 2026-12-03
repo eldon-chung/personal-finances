@@ -13,6 +13,9 @@
 //   statement covers are worked out at his pace: the average of the last three it does cover.
 //
 // A set-aside comes round every year: at its month the money is taken as spent on the trip.
+// A charge he files under From savings (category 'savings') isn't spending for the month: it comes
+// out of the pot that paid instead, a set-aside or the goals' pool. One that bought a goal takes
+// that goal off the pool's list from then on.
 // His pots are kept in the database (table pots) and set on the Savings tab.
 
 import type { Db } from "./db.ts";
@@ -78,7 +81,7 @@ export function monthsSaved(db: Db): MonthSaved[] {
     .prepare(
       `select substr(date, 1, 7) as month,
          coalesce(sum(amount) filter (where kind in ('income', 'received')), 0) as inn,
-         coalesce(-sum(amount) filter (where kind in ('spend', 'refund')), 0) as out,
+         coalesce(-sum(amount) filter (where kind in ('spend', 'refund') and coalesce(category, '') != 'savings'), 0) as out,
          coalesce(-sum(amount) filter (where kind = 'invest'), 0) as invest
        from txns where amount is not null group by month order by month`,
     )
@@ -193,8 +196,30 @@ export function changePot(db: Db, id: number, c: PotChange) {
   if (c.month !== undefined) db.prepare("update pots set month = ?, at = datetime('now') where id = ?").run(c.month, id);
 }
 
+/** Removes a pot. What it paid for is set back to the pool. */
 export function removePot(db: Db, id: number) {
+  db.prepare("update txns set pot_id = null where pot_id = ?").run(id);
   db.prepare("delete from pots where id = ?").run(id);
+}
+
+export interface FromSavings {
+  month: string;
+  /** The pot's key, or null for the goals' pool */
+  pot: string | null;
+  /** Cents paid */
+  cents: number;
+}
+
+/** What was paid from savings, by month and pot. */
+export function fromSavings(db: Db): FromSavings[] {
+  return (
+    db
+      .prepare(
+        `select substr(date, 1, 7) as month, pot_id, coalesce(-sum(amount), 0) as cents from txns
+         where category = 'savings' and kind in ('spend', 'refund') and amount is not null group by month, pot_id`,
+      )
+      .all() as { month: string; pot_id: number | null; cents: number }[]
+  ).map((r) => ({ month: r.month, pot: r.pot_id == null ? null : String(r.pot_id), cents: r.cents }));
 }
 
 /* ---------- filling the pots ---------- */
@@ -208,6 +233,8 @@ export interface PotState extends Pot {
   fullProjected: boolean;
   /** Set-asides: cents short at the month it's needed, at his pace (0 if it's ready) */
   short: number;
+  /** Goals: the month a charge from savings bought it, if one has */
+  bought: string | null;
 }
 
 export interface PlanMonth {
@@ -220,9 +247,14 @@ export interface PlanMonth {
   put: Record<string, number>;
   /** Cents in each set-aside at the month's end */
   balance: Record<string, number>;
-  /** Cents put in the goals' pool, and in it at the month's end */
+  /** What the goals still to buy cost together, at the month's end: the most the pool holds */
+  poolCap: number;
+  /** Cents put in the goals' pool, paid from it, and in it at the month's end */
   toPool: number;
+  fromPool: number;
   pool: number;
+  /** Cents paid from each set-aside by charges from savings */
+  spent: Record<string, number>;
   /** The goals the pool covers at the month's end, each on its own */
   ready: string[];
   /** Kept but not set aside */
@@ -239,8 +271,8 @@ export interface Plan {
   /** Cents a month that stayed in the banks, on average over the last three whole months; null with none */
   pace: number | null;
   pots: PotState[];
-  /** The goals' pool: cents in it after the last month a statement covers, what the goals cost
-   *  together, and the month it first covers them all */
+  /** The goals' pool: cents in it after the last month a statement covers, what the goals not yet
+   *  bought cost together, and the month it first covers them all */
   pool: { saved: number; target: number; all: string | null; allProjected: boolean };
   /** From the start month, through the statements and on at his pace until every goal is ready */
   schedule: PlanMonth[];
@@ -250,7 +282,7 @@ export interface Plan {
 
 const HORIZON = 72;
 
-export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
+export function plan(db: Db, settings: PlanSettings = planSettings(db), paid: FromSavings[] = fromSavings(db)): Plan {
   const months = monthsSaved(db);
   const whole = months.filter((m) => m.full);
   const lastFull = whole.at(-1)?.month ?? null;
@@ -259,14 +291,22 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
   const byMonth = new Map(months.map((m) => [m.month, m]));
 
   const pots: PotState[] = [
-    ...settings.setAsides.map((p) => ({ ...p, kind: "set-aside" as const, saved: 0, full: null, fullProjected: false, short: 0 })),
-    ...settings.goals.map((p) => ({ ...p, kind: "goal" as const, saved: 0, full: null, fullProjected: false, short: 0 })),
+    ...settings.setAsides.map((p) => ({ ...p, kind: "set-aside" as const, saved: 0, full: null, fullProjected: false, short: 0, bought: null })),
+    ...settings.goals.map((p) => ({ ...p, kind: "goal" as const, saved: 0, full: null, fullProjected: false, short: 0, bought: null })),
   ];
+  const setKeys = new Set(settings.setAsides.map((p) => p.key));
+  const goalKeys = new Set(settings.goals.map((p) => p.key));
+  // The month each goal was bought, if a charge from savings bought it
+  const boughtIn: Record<string, string> = {};
+  for (const x of [...paid].sort((a, b) => (a.month < b.month ? -1 : 1))) if (x.pot && goalKeys.has(x.pot) && !boughtIn[x.pot]) boughtIn[x.pot] = x.month;
+  for (const p of pots) p.bought = boughtIn[p.key] ?? null;
+  /** What the goals still to buy cost together, at a month's start or end */
+  const capAt = (month: string, after: boolean) => settings.goals.filter((g) => !boughtIn[g.key] || (after ? boughtIn[g.key]! > month : boughtIn[g.key]! >= month)).reduce((a, g) => a + g.target, 0);
+  const lastPaid = paid.reduce((a, x) => (x.month > a ? x.month : a), "");
   const saved: Record<string, number> = Object.fromEntries(settings.setAsides.map((p) => [p.key, 0]));
   const due: Record<string, string> = Object.fromEntries(settings.setAsides.map((p) => [p.key, p.due!]));
   const firstDue: Record<string, boolean> = Object.fromEntries(settings.setAsides.map((p) => [p.key, true]));
-  const cap = settings.goals.reduce((a, g) => a + g.target, 0);
-  const pool = { saved: 0, target: cap, all: null as string | null, allProjected: false };
+  const pool = { saved: 0, target: capAt(settings.start, false), all: null as string | null, allProjected: false };
   let inPool = 0;
   const schedule: PlanMonth[] = [];
 
@@ -275,8 +315,10 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
     const month = addMonths(settings.start, i);
     const projected = month > end;
     if (projected && pace == null) break;
-    // Stop once the pool covers every goal and each set-aside has come round once.
-    if (projected && inPool >= cap && Object.values(firstDue).every((x) => !x)) break;
+    // Stop once the pool covers every goal and each set-aside has come round once (and nothing
+    // paid from savings is still to come).
+    if (projected && month > lastPaid && inPool >= capAt(month, false) && Object.values(firstDue).every((x) => !x)) break;
+    const cap = capAt(month, false);
     const left = projected ? pace! : (byMonth.get(month)?.left ?? 0);
     let avail = Math.max(0, left);
     const put: Record<string, number> = {};
@@ -297,14 +339,32 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
     inPool += toPool;
     avail -= toPool;
 
+    // Paid from savings this month: out of the set-aside that paid, or the pool. A goal bought
+    // leaves the pool's list; what the pool then holds past the rest goes back to not set aside.
+    const spent: Record<string, number> = {};
+    let fromPool = 0;
+    for (const x of paid) {
+      if (x.month !== month) continue;
+      if (x.pot && setKeys.has(x.pot)) {
+        spent[x.pot] = (spent[x.pot] ?? 0) + x.cents;
+        saved[x.pot]! -= x.cents;
+      } else fromPool += x.cents;
+    }
+    inPool -= fromPool;
+    const capAfter = capAt(month, true);
+    if (inPool > capAfter) {
+      avail += inPool - capAfter;
+      inPool = capAfter;
+    }
+
     for (const p of pots) {
-      if (p.full != null) continue;
+      if (p.full != null || (p.bought && p.bought <= month)) continue;
       if (p.kind === "set-aside" ? saved[p.key]! >= p.target : inPool >= p.target) {
         p.full = month;
         p.fullProjected = projected;
       }
     }
-    if (pool.all == null && cap > 0 && inPool >= cap) {
+    if (pool.all == null && capAfter > 0 && inPool >= capAfter) {
       pool.all = month;
       pool.allProjected = projected;
     }
@@ -321,14 +381,16 @@ export function plan(db: Db, settings: PlanSettings = planSettings(db)): Plan {
       saved[p.key] = 0;
       due[p.key] = addMonths(due[p.key]!, p.every ?? 12);
     }
-    const ready = settings.goals.filter((g) => inPool >= g.target).map((g) => g.key);
-    schedule.push({ month, projected, left, put, balance, toPool, pool: inPool, ready, rest: avail, used });
+    const ready = settings.goals.filter((g) => !(boughtIn[g.key] && boughtIn[g.key]! <= month) && inPool >= g.target).map((g) => g.key);
+    schedule.push({ month, projected, left, put, balance, poolCap: capAfter, toPool, fromPool, pool: inPool, spent, ready, rest: avail, used });
     if (month === end) {
       for (const p of pots) if (p.kind === "set-aside") p.saved = saved[p.key]!;
       pool.saved = inPool;
     }
   }
 
+  // The pool's target: what the goals not yet bought cost together
+  pool.target = schedule.at(-1)?.poolCap ?? pool.target;
   const accounts = bankBalances(db);
   const setAside = pots.filter((p) => p.kind === "set-aside").reduce((a, p) => a + p.saved, 0);
   const amount = accounts.reduce((a, b) => a + b.amount, 0);

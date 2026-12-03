@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import type { Category, Confirm, Ledger, SortCharge, SortPayee } from "../data.ts";
+import { SAVINGS } from "../data.ts";
 import { dayDate, monthName } from "../format.ts";
 import { fig, reduced } from "./util.ts";
 import { M } from "./marks.tsx";
@@ -73,7 +74,8 @@ export function Listing({ l }: { l: Ledger }) {
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [done, setDone] = useState<Done[]>([]);
   const [want, setWant] = useState<{ key: string; kind: Item["kind"] } | null>(null);
-  const cats = l.categories;
+  // Answers here can be a payee's rule, so From savings (one charge at a time) isn't among them.
+  const cats = useMemo(() => l.categories.filter((c) => c.key !== SAVINGS), [l.categories]);
   const nameOf = (k: string | null | undefined) => (k === MIXED ? "Mixed" : k === NONE ? "Not filed" : (cats.find((c) => c.key === k)?.name ?? ""));
 
   /** What's on the page, in order. */

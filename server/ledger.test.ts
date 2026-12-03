@@ -282,7 +282,7 @@ test("opening a database from before: Claude's guesses are filed, unconfirmed", 
     const id = text(db, cardText("30.00", "05/11/26", "TANGS AT VIVOCITY")).txnId;
     // As it was before: a guess, no category
     db.prepare("update txns set category = null, category_by = null, guess = 'discretionary' where id = ?").run(id);
-    db.exec("drop table pots; alter table imports drop column balance; pragma user_version = 3");
+    db.exec("drop table pots; alter table imports drop column balance; alter table txns drop column pot_id; delete from categories where key = 'savings'; pragma user_version = 3");
     db.close();
     db = openDb(path);
     const t = txns(db).find((x) => x.id === id)!;
@@ -292,4 +292,26 @@ test("opening a database from before: Claude's guesses are filed, unconfirmed", 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("From savings: one charge at a time, his only, never a payee's rule", () => {
+  const db = fresh();
+  const a = logEntry(db, { account: "wallet", date: "2026-12-01", amount: 9000, payee: "headphones", key: "bot:a" });
+  const b = logEntry(db, { account: "wallet", date: "2026-12-02", amount: 3000, payee: "headphones", key: "bot:b" });
+  assert.equal(setCategory(db, a, "savings", "eldon", null), 1);
+  const t = (id: number) => db.prepare("select category, pot_id from txns where id = ?").get(id) as { category: string | null; pot_id: number | null };
+  assert.deepEqual({ ...t(a) }, { category: "savings", pot_id: null });
+  assert.equal(t(b).category, null);
+  assert.equal(db.prepare("select count(*) as n from payee_rules").get()!.n, 0);
+  // Claude never files there, and a payee-wide answer can't be it.
+  assert.equal(setCategory(db, b, "savings", "claude"), 0);
+  assert.throws(() => sortPayee(db, payeeKey("headphones"), "savings"), /one charge at a time/);
+  // Moved back out: no pot.
+  setCategory(db, a, "discretionary", "eldon");
+  assert.deepEqual({ ...t(a) }, { category: "discretionary", pot_id: null });
+  // Not spending against a limit while it's from savings: Discretionary has only the other
+  // charge, which followed the payee's rule his answer taught.
+  setCategory(db, a, "savings", "eldon", null);
+  assert.equal(monthSpending(db, "2026-12").find((s) => s.category === "discretionary")!.spent, 3000);
+  assert.equal(monthSpending(db, "2026-12").find((s) => s.category === "savings")!.spent, 9000);
 });
