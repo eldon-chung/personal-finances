@@ -10,3 +10,4 @@ samples/
 
 node_modules/
 dist/
+__pycache__/
