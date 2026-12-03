@@ -134,7 +134,10 @@ His worry is that his money isn't going up.
 - **The near goals, in order** (2026-12-03):
   1. **The wet vacuum, about $2k,** first: it "would save me time cleaning the house".
   2. **The washing machine, about $2k** (a Miele he's eyeing), "not soon". Now a nice-to-have: "i dont really need/want it right now".
-- **Holidays and obligatory family visits need money set aside too** (he remembered, 2026-12-03), like income tax.
+- **Holidays and obligatory family visits need money set aside too** (he remembered, 2026-12-03), like income tax. One holiday and one family visit a year, each at mid-year or year-end.
+- **The set-asides fill first** (2026-12-03): income tax, the holiday and the family visit each take a slice of what he saves every month, sized to be ready when due. What's left fills the vacuum, then the washing machine, so a want never eats into an obligation. Offered and not picked: one queue in an order he sets.
+- **A trip is marked by its dates on the bot** ("trip 12–19 Mar"; "sounds good to me", 2026-12-03). Charges in those days, except fixed costs, come out of the holiday money instead of food or discretionary. Offered and not picked: a Holidays category he files into one by one.
+- **The look:** he thinks the tabled ledger book "thematically" fits this page (2026-12-03), as he'd suggested when he tabled it.
 - **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
 
 **"What if" questions** he wants answered:
@@ -276,7 +279,7 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
 - PayLah runs off DBS (2026-12-03). How its payments show on the DBS statement, and how that meets what he logs on the bot, needs a DBS statement to see.
-- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). No DBS sample is on either server yet (checked 2026-12-03), so there's no parser.
+- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). He'll put one in `~/finance-samples` "when i get home, not soon". No DBS sample is on either server yet (checked 2026-12-03), so there's no parser.
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
