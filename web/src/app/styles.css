@@ -732,7 +732,7 @@
   .ledger .bs-table tbody th { font-size: 15px; white-space: normal; }
 
   .ledger .bs-tabs { display: flex; justify-content: space-between; width: 100%; margin-top: 4px; border-top: 1px solid var(--rule); }
-  .ledger .bs-tabs a { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0.03em; white-space: nowrap; border-bottom-width: 3px; }
+  .ledger .bs-tabs a { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; border-bottom-width: 3px; }
   .ledger .bs-tabs .bs-tab-add { margin: 0; padding-left: 9px; border-left: 1px solid var(--rule); }
 
   .ledger .bs-guide-body { grid-template-columns: minmax(0, 1fr); }
@@ -794,7 +794,7 @@
   .ledger .bs-st-file { grid-area: file; text-align: right !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* The narrowest phones: the five tabs still fit */
+/* The narrowest phones: the six tabs still fit */
 @media (max-width: 370px) {
-  .ledger .bs-tabs a { font-size: 13px; letter-spacing: 0.02em; }
+  .ledger .bs-tabs a { font-size: 12px; letter-spacing: 0; }
 }

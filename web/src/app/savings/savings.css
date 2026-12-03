@@ -1,0 +1,115 @@
+/* The Savings tab: B (Appeal) and C (Schedule) in the paper's own type and rules, and the proof
+   strip that compares the looks (temporary). A's book has its own sheet (book.css). */
+
+.ledger .sv { padding-bottom: 40px; }
+.ledger .sv-wait { margin: 40px 0; color: var(--mute); }
+.ledger .sv-neg { color: var(--red); }
+.ledger .sv-proj { font-style: italic; }
+.ledger .bs-table .sv-strong th, .ledger .bs-table .sv-strong td { font-weight: 700; }
+.ledger .bs-table tbody th small { display: block; font: 500 12.5px var(--table); color: var(--mute); white-space: normal; }
+.ledger .bs-table .sv-avg { color: var(--mute); }
+.ledger .bs-table .sv-total { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
+
+.ledger .sv-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0; margin-top: 34px; }
+.ledger .sv-two > :first-child { padding-right: 24px; border-right: 1px solid var(--rule); }
+.ledger .sv-two > :last-child { padding-left: 24px; }
+
+/* ---------- B · Appeal ---------- */
+
+.ledger .sv-totals { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; }
+.ledger .sv-group:first-child { padding-right: 24px; border-right: 1px solid var(--rule); }
+.ledger .sv-group:last-child { padding-left: 24px; }
+.ledger .sv-tubes { display: flex; justify-content: space-around; gap: 12px; padding-top: 10px; }
+.ledger .sv-tube { margin: 0; display: flex; flex-direction: column; align-items: center; width: 190px; }
+.ledger .sv-tube figcaption { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-bottom: 6px; }
+.ledger .sv-tube figcaption b { font: 650 19px/1.2 var(--serif); font-variation-settings: "opsz" 30; }
+.ledger .sv-tube-fig { font: 500 13.5px var(--table); color: var(--mute); }
+.ledger .sv-tube-now { font: 700 26px/1.1 var(--table); color: var(--ink); margin-right: 3px; }
+.ledger .sv-tube-by { font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--red); }
+.ledger .sv-tube svg { display: block; overflow: visible; }
+.ledger .sv-tube .sv-tk { stroke: var(--ink); stroke-width: 1; }
+.ledger .sv-tube .sv-tk-m { stroke: var(--rule); stroke-width: 1; }
+.ledger .sv-tube .sv-tk-l { font: 500 11.5px var(--table); fill: var(--mute); font-variant-numeric: tabular-nums; }
+.ledger .sv-tube .sv-ink { fill: var(--ink); }
+.ledger .sv-tube .sv-empty { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.ledger .sv-tube .sv-hatch { stroke: var(--ink); stroke-width: 1.3; }
+.ledger .sv-tube .sv-glass { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.ledger .sv-tube .sv-target { stroke: var(--ink); stroke-width: 3; }
+.ledger .sv-tube .sv-mon { font: 600 12px var(--table); fill: var(--ink); }
+.ledger .sv-tube .sv-proj .sv-mon { font-style: italic; font-weight: 500; fill: var(--mute); }
+.ledger .sv-tube-foot { margin-top: 8px; font: 650 14px var(--table); border-top: 1px solid var(--ink); padding-top: 4px; min-width: 150px; text-align: center; }
+.ledger .sv-tube-foot.sv-proj { font-weight: 550; }
+.ledger .sv-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; font: 500 12.5px var(--table); color: var(--mute); }
+.ledger .sv-key { gap: 6px 18px; }
+.ledger .sv-key-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ledger .sv-key-ink, .ledger .sv-key-hatch { display: inline-block; width: 14px; height: 14px; }
+.ledger .sv-key-ink { background: var(--ink); }
+.ledger .sv-key-hatch { background: repeating-linear-gradient(45deg, var(--ink) 0 1.3px, transparent 1.3px 3.5px); box-shadow: inset 0 0 0 1px var(--ink); }
+
+/* ---------- C · Schedule ---------- */
+
+.ledger .sv-sched { margin-top: 18px; }
+.ledger .sv-cal { margin-top: 4px; }
+.ledger .sv-cal thead th small { font-size: 11.5px; color: var(--faint); }
+.ledger .sv-cal .sv-band th { border-bottom: 0; padding-bottom: 0; }
+.ledger .sv-cal .sv-band-proj { text-align: left; font-style: italic; text-transform: none; letter-spacing: 0; font: italic 500 12.5px var(--table); color: var(--mute); border-top: 1px solid var(--rule); padding-top: 3px; }
+.ledger .sv-cal .sv-grp th { padding-top: 14px; font: 600 12px var(--table); text-transform: uppercase; letter-spacing: 0.04em; color: var(--mute); border-bottom: 1px solid var(--ink); }
+.ledger .sv-cal tr.sv-grp { border-bottom: 0; }
+.ledger .sv-cal .sv-pot th { vertical-align: middle; }
+.ledger .sv-cal td.sv-want { vertical-align: middle; font-weight: 650; }
+.ledger .sv-cal td.sv-want small { display: block; font-weight: 500; font-size: 12px; color: var(--red); }
+.ledger .sv-cal td.sv-c { position: relative; min-width: 66px; padding: 6px 8px 5px; border-left: 2px solid var(--paper); background: oklch(0.935 0.026 62); }
+.ledger .sv-cal td.sv-c.b1 { background: oklch(0.89 0.04 70); }
+.ledger .sv-cal td.sv-c.b2 { background: oklch(0.77 0.075 62); }
+.ledger .sv-cal td.sv-c.b3 { background: oklch(0.6 0.09 50); color: var(--paper); }
+.ledger .sv-cal td.sv-c.b4 { background: oklch(0.34 0.05 42); color: var(--paper); }
+.ledger .sv-cal td.sv-c.sv-after { background: none; }
+.ledger .sv-cal td.sv-c.sv-due { box-shadow: inset 0 -3px 0 var(--red); }
+.ledger .sv-c-v { display: block; font-weight: 650; font-size: 15px; }
+.ledger .sv-c-v.sv-nil { font-weight: 500; color: var(--faint); }
+.ledger .sv-c-put { display: block; font-size: 12px; opacity: 0.8; }
+.ledger .sv-c-full { display: block; font: 700 11px var(--table); text-transform: uppercase; letter-spacing: 0.06em; }
+.ledger .sv-cal td.sv-fullat { vertical-align: middle; font-weight: 650; white-space: nowrap; padding-left: 14px; }
+.ledger .sv-cal .sv-left td, .ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest td, .ledger .sv-cal .sv-rest th { font-size: 14px; }
+.ledger .sv-cal .sv-left th, .ledger .sv-cal .sv-rest th { font: 500 14.5px var(--serif); color: var(--mute); }
+.ledger .sv-cal .sv-rest { border-top: 1px solid var(--ink); }
+.ledger .sv-turned { display: none; }
+.ledger .sv-steps { margin-top: 10px; }
+
+/* ---------- the proof strip: the looks, side by side (temporary) ---------- */
+
+.ledger .bs-proof {
+  position: fixed; right: 16px; bottom: 16px; z-index: 30; max-width: calc(100vw - 32px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 7px 12px 7px 0;
+  background: var(--paper); border: 1px solid var(--ink); border-top-width: 3px;
+  font: 500 12.5px var(--table);
+}
+.ledger .bs-proof.shut { padding: 7px 0; }
+.ledger .bs-proof-tag { align-self: stretch; padding: 0 12px !important; font: 700 12px var(--table) !important; letter-spacing: 0.08em; text-transform: uppercase; border-right: 1px solid var(--rule) !important; }
+.ledger .bs-proof.shut .bs-proof-tag { border-right: 0 !important; }
+.ledger .bs-proof-part { display: flex; align-items: baseline; }
+.ledger .bs-proof-name { margin-right: 6px; color: var(--mute); }
+.ledger .bs-proof-part button { padding: 3px 7px 2px; margin-left: -1px; border: 1px solid var(--rule); }
+.ledger .bs-proof-part button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ledger .bs-proof-look { margin-left: 5px; }
+.ledger .bs-proof-part button > .bs-proof-look:only-child { margin-left: 0; }
+
+@media (max-width: 760px) {
+  .ledger .sv-two { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .ledger .sv-two > :first-child { padding-right: 0; border-right: 0; }
+  .ledger .sv-two > :last-child { padding-left: 0; }
+  .ledger .sv-totals { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .ledger .sv-group:first-child { padding-right: 0; border-right: 0; }
+  .ledger .sv-group:last-child { padding-left: 0; }
+  .ledger .sv-tubes { justify-content: space-between; gap: 0; }
+  .ledger .sv-tube { width: 50%; }
+  .ledger .sv-tube svg { width: 128px; height: auto; }
+  .ledger .sv-tube-now { font-size: 22px; }
+  .ledger .sv-wide { display: none; }
+  .ledger .sv-turned { display: table; }
+  .ledger .sv-turned td.sv-c { min-width: 0; padding: 7px 6px 6px; font-weight: 650; }
+  .ledger .sv-turned thead th small { display: block; }
+  .ledger .bs-proof { left: 8px; right: 8px; bottom: 8px; max-width: none; padding-left: 10px; gap: 6px 14px; }
+  .ledger .bs-proof-tag { padding-left: 0 !important; }
+  .ledger .bs-proof-part:first-of-type .bs-proof-look { display: none; }
+}

@@ -15,6 +15,7 @@ import {
 import { parseUobStatement } from "./parse/uob-statement.ts";
 import { pdfText } from "./parse/text.ts";
 import { thisMonth } from "./clock.ts";
+import { PLAN, plan } from "./plan.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -168,6 +169,14 @@ export function api(app: FastifyInstance, db: Db, ask: Ask | null, docs: string)
       }
     }
     return { id: r.importId, kind: s.kind, lines: s.lines.length, stray: s.stray.length, added: r.added, matched: r.matched, known: r.known, sorted, unsure, claude };
+  });
+
+  /** What he kept each month and what it fills: the set-asides, then his goals. ?from=2026-10 starts
+   *  the pots in another month, to preview them with something in (the design round's proof strip). */
+  app.get<{ Querystring: { from?: string } }>("/api/plan", async (req, reply) => {
+    const from = req.query.from;
+    if (from != null && !MONTH.test(from)) return reply.code(400).send({ error: "Try a month like 2026-10." });
+    return plan(db, from ? { ...PLAN, start: from } : PLAN);
   });
 
   /** What's waiting to be sorted, by payee. */

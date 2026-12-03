@@ -10,10 +10,11 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 
 ## Next sessions
 
-1. **The big purchases page, with what he saves each month.** The interview is done (2026-12-03) and he agreed the first slice: `docs/product.md`, "Planning ahead", has his answers, the decisions and the slice.
-   - **Next: design, breadth first.** Three or four directions for the new tab on his real data, with the tabled ledger book (`docs/saved/ledger-book/`, with its README) as the lead one: he thinks it "thematically" fits.
-   - The piggy banks start from zero in December, so they're empty at first. Show when each fills at his pace (October and November's savings) until December's are in. His UOB bank download covers only October and November; he can upload a newer one on Statements.
-   - Ask him first: the trips' $3k (each, or both together), and whether a discretionary buy can come out of what's already in a piggy bank (both in "Open questions").
+1. **The big purchases page: the Savings tab.** The interview is done and the first slice agreed (2026-12-03; `docs/product.md`, "Planning ahead").
+   - **Round 1 is built, waiting for his pick** (`docs/design.md`, "Savings, round 1"): A Ledger book (recommended), B Appeal, C Schedule, switched by a proof strip, with a start of December (his) or October (a preview with something in). He looks at `http://eldon-optiplex5060:5181/#savings`, with both dev servers running on `data/design` (refreshed from the live data on 2026-12-03).
+   - The figures come from `server/plan.ts` (`GET /api/plan`). His pots are set in `PLAN` there for now: setting them on the page or the bot comes with the build.
+   - After his pick: build it properly, delete the other looks, the proof strip and `?from=`, add its Guide part, then deploy when he says.
+   - Ask him: the trips' $3k (each, or both together; `PLAN` has each), and whether a discretionary buy can come out of what's already in a pot (both in "Open questions"). Have him check "How the page works it out" in `docs/product.md`.
    - DBS: he'll put a statement in `~/finance-samples` later. None is on either server yet, so there's no parser.
 2. **Deployed 2026-12-03 10:37** (image `4c481a9f…`). How it went:
    - The live database still ended at charge 707, so the design database became the live one: integrity ok, schema 4, 707 charges, 116 he confirmed, 167 payee rules.

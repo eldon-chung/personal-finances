@@ -1,0 +1,141 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { openDb, type Db } from "./db.ts";
+import { addMonths, bankBalance, monthsBetween, monthsSaved, plan, type PlanSettings } from "./plan.ts";
+
+// Every figure here is made up.
+
+function db(): Db {
+  const d = openDb(":memory:");
+  d.exec(`insert into accounts (id, kind, name, last4) values (1, 'bank', 'UOB account', '0001'), (2, 'card', 'UOB card', '0002')`);
+  return d;
+}
+
+let n = 0;
+function txn(d: Db, account: number, date: string, dollars: number, kind: string) {
+  d.prepare("insert into txns (account_id, date, amount, payee, description, kind, status) values (?, ?, ?, ?, ?, ?, 'posted')").run(account, date, Math.round(dollars * 100), `P${++n}`, "x", kind);
+}
+
+/** A month of bank and card money: pay in, spending, a moomoo buy. */
+function month(d: Db, m: string, pay: number, spent: number, invest: number) {
+  txn(d, 1, `${m}-25`, pay, "income");
+  txn(d, 2, `${m}-10`, -spent, "spend");
+  txn(d, 1, `${m}-12`, -invest, "invest");
+}
+
+function bankImport(d: Db, from: string, to: string) {
+  d.prepare("insert into imports (source, account_id, first_date, last_date, added, matched, known) values ('bank-download', 1, ?, ?, 0, 0, 0)").run(from, to);
+}
+
+const SETTINGS: PlanSettings = {
+  start: "2026-10",
+  setAsides: [{ key: "trip", name: "Trip", target: 120_000, due: "2027-03", every: 12 }],
+  goals: [
+    { key: "a", name: "First", target: 50_000 },
+    { key: "b", name: "Second", target: 50_000 },
+  ],
+};
+
+test("months: adding and counting", () => {
+  assert.equal(addMonths("2026-11", 2), "2027-01");
+  assert.equal(addMonths("2027-01", -1), "2026-12");
+  assert.equal(monthsBetween("2026-12", "2027-06"), 6);
+  assert.equal(monthsBetween("2026-12", "2026-12"), 0);
+});
+
+test("what he kept: money in less spending, moomoo kept but not left in UOB", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 1800, 200);
+  txn(d, 1, "2026-10-20", 40, "received"); // a friend paying back
+  txn(d, 2, "2026-10-21", 30, "refund");
+  txn(d, 2, "2026-10-22", 500, "transfer"); // paying the card: not counted
+  bankImport(d, "2026-10-02", "2026-11-30");
+  const [m] = monthsSaved(d);
+  assert.deepEqual(m, { month: "2026-10", in: 304000, out: 177000, kept: 127000, invest: 20000, left: 107000, full: true });
+});
+
+test("a month is whole only when a bank download covers it", () => {
+  const d = db();
+  for (const m of ["2026-09", "2026-10", "2026-11", "2026-12"]) month(d, m, 3000, 1000, 0);
+  bankImport(d, "2026-10-02", "2026-11-29");
+  assert.deepEqual(monthsSaved(d).map((m) => m.full), [false, true, true, false]);
+});
+
+test("set-asides fill first, by a slice to be ready on time; then the goals, in order", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0); // $1,000 left
+  bankImport(d, "2026-10-01", "2026-10-31");
+  const p = plan(d, SETTINGS);
+  const oct = p.schedule[0]!;
+  // $1,200 over Oct–Mar is $200 a month; the rest goes to the first goal, then the second.
+  assert.equal(oct.projected, false);
+  assert.deepEqual(oct.put, { trip: 20000, a: 50000, b: 30000 });
+  assert.equal(oct.rest, 0);
+  assert.equal(p.pots.find((x) => x.key === "a")!.full, "2026-10");
+  assert.equal(p.pots.find((x) => x.key === "b")!.full, "2026-11");
+  assert.equal(p.pots.find((x) => x.key === "b")!.fullProjected, true);
+  assert.equal(p.pace, 100000);
+});
+
+test("a short month shares what's left among the set-asides, and fills no goal", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2900, 0); // $100 left, less than the $200 slice
+  bankImport(d, "2026-10-01", "2026-10-31");
+  const p = plan(d, SETTINGS);
+  assert.deepEqual(p.schedule[0]!.put, { trip: 10000, a: 0, b: 0 });
+  // At $100 a month the trip's $1,200 isn't there by March.
+  assert.ok(p.pots.find((x) => x.key === "trip")!.short > 0);
+  assert.equal(p.pots.find((x) => x.key === "a")!.full, null);
+});
+
+test("a month he spent more than came in fills nothing and takes nothing out", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0);
+  month(d, "2026-11", 3000, 3500, 0);
+  bankImport(d, "2026-10-01", "2026-11-30");
+  const p = plan(d, SETTINGS);
+  const nov = p.schedule[1]!;
+  assert.equal(nov.left, -50000);
+  assert.deepEqual(nov.put, { trip: 0, a: 0, b: 0 });
+  assert.deepEqual(nov.balance, p.schedule[0]!.balance);
+});
+
+test("starting after the statements: empty pots, filled at his pace", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0);
+  month(d, "2026-11", 3000, 2400, 0);
+  bankImport(d, "2026-10-01", "2026-11-30");
+  const p = plan(d, { ...SETTINGS, start: "2026-12" });
+  assert.equal(p.pace, 80000);
+  assert.ok(p.pots.every((x) => x.saved === 0));
+  assert.ok(p.schedule.every((m) => m.projected));
+  assert.equal(p.schedule[0]!.month, "2026-12");
+  // Dec–Mar is four months: $300 a month to the trip, $500 to the first goal.
+  assert.deepEqual(p.schedule[0]!.put, { trip: 30000, a: 50000, b: 0 });
+});
+
+test("a set-aside is spent when its month comes round, then starts again for next year", () => {
+  const d = db();
+  month(d, "2026-10", 3000, 2000, 0);
+  bankImport(d, "2026-10-01", "2026-10-31");
+  const p = plan(d, SETTINGS);
+  const mar = p.schedule.find((m) => m.month === "2027-03")!;
+  assert.deepEqual(mar.used, ["trip"]);
+  assert.equal(mar.balance.trip, 120000);
+  const apr = p.schedule.find((m) => m.month === "2027-04");
+  if (apr) assert.equal(apr.balance.trip, 10000); // $1,200 over Apr–Mar
+  assert.equal(p.pots.find((x) => x.key === "trip")!.short, 0);
+});
+
+test("the bank balance is the day's last entry, whatever order they were stored in", () => {
+  const d = db();
+  txn(d, 1, "2026-11-30", -10, "spend");
+  const id = Number(d.prepare("select max(id) as id from txns").get()!.id);
+  const rec = (key: string, amount: number, balance: number) =>
+    d.prepare("insert into records (txn_id, source, key, date, amount, text, balance) values (?, 'bank-download', ?, '2026-11-30', ?, 'x', ?)").run(id, key, amount, balance);
+  rec("b", -2000, 98000); // after "a"
+  rec("a", -1000, 100000);
+  rec("z", 5000, 101000); // the day before's chain doesn't matter here
+  d.prepare("update records set date = '2026-11-29' where key = 'z'").run();
+  assert.deepEqual(bankBalance(d), { amount: 98000, asOf: "2026-11-30" });
+});

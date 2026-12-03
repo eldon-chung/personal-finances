@@ -19,6 +19,7 @@ import { Statements } from "./Statements.tsx";
 import { Guide } from "./Guide.tsx";
 import { Ticker } from "./Ticker.tsx";
 import { Category } from "./Category.tsx";
+import { Savings } from "./savings/Savings.tsx";
 import { dateline, dayOf, readRoute, routeHash, type Route } from "./util.ts";
 
 /** The page in the URL's hash, so reload and back work. */
@@ -84,10 +85,14 @@ export function App({ ledger: l }: { ledger: Ledger }) {
         <span className="bs-date">{dateline(today)}</span>
         <nav className="bs-tabs">
           <a href="#" className={front ? "on" : ""} aria-current={tab === "front" ? "page" : undefined} onClick={(e) => (e.preventDefault(), go({ tab: "front" }))}>
-            Front page
+            <span className="bs-wide">Front page</span>
+            <span className="bs-narrow">Front</span>
           </a>
           <a href="#register" className={tab === "register" ? "on" : ""} aria-current={tab === "register" ? "page" : undefined}>
             Register
+          </a>
+          <a href="#savings" className={tab === "savings" ? "on" : ""} aria-current={tab === "savings" ? "page" : undefined}>
+            Savings
           </a>
           <a href="#statements" className={tab === "statements" ? "on" : ""} aria-current={tab === "statements" ? "page" : undefined}>
             Statements
@@ -125,6 +130,8 @@ export function App({ ledger: l }: { ledger: Ledger }) {
         <Register l={l} month={route.month ?? defaultMonth(l)} cat={route.cat} go={toRegister} addFocus={addFocus} />
       ) : tab === "statements" ? (
         <Statements l={l} />
+      ) : tab === "savings" ? (
+        <Savings />
       ) : (
         <Guide l={l} today={today} />
       )}

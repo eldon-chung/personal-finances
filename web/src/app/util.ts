@@ -62,6 +62,7 @@ export type Route =
   | { tab: "category"; cat: string; at?: string }
   | { tab: "register"; month: string | null; cat: string | null }
   | { tab: "statements" }
+  | { tab: "savings" }
   | { tab: "guide"; at?: string };
 
 export function readRoute(hash: string): Route {
@@ -69,6 +70,7 @@ export function readRoute(hash: string): Route {
   if (tab === "markets" && month) return { tab: "category", cat: decodeURIComponent(month), at: cat || undefined };
   if (tab === "register") return { tab, month: month && /^\d{4}-\d{2}$/.test(month) ? month : null, cat: cat ? decodeURIComponent(cat) : null };
   if (tab === "statements") return { tab };
+  if (tab === "savings") return { tab };
   if (tab === "guide") return { tab, at: month || undefined };
   return { tab: "front", at: tab || undefined };
 }
@@ -77,6 +79,7 @@ export function routeHash(r: Route): string {
   if (r.tab === "category") return `#markets/${encodeURIComponent(r.cat)}` + (r.at ? `/${r.at}` : "");
   if (r.tab === "register") return "#register" + (r.month ? `/${r.month}${r.cat ? `/${encodeURIComponent(r.cat)}` : ""}` : "");
   if (r.tab === "statements") return "#statements";
+  if (r.tab === "savings") return "#savings";
   if (r.tab === "guide") return "#guide" + (r.at ? `/${r.at}` : "");
   return r.at ? `#${r.at}` : "#";
 }

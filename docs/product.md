@@ -151,6 +151,14 @@ His worry is that his money isn't going up.
 
 Not in it: marking trips on the bot (well before mid-year), DBS (once its statement is in), the what-ifs, and the long term.
 
+**How the page works it out** (Claude's rules, 2026-12-03; for him to check, in `server/plan.ts`):
+- **Came in:** income (salary, interest, card rebates) and money received, such as friends paying him back. Paybacks aren't matched to their charges yet, so they count here.
+- **Kept:** came in less spending. The moomoo buys count as kept; what's left in UOB, after them, fills the pots.
+- **A month counts once a bank download covers it.** Only October and November do so far. The months after are at his pace: the average left in UOB over the last three that count.
+- **A set-aside's slice:** what it still needs, over the months left until it's needed (June). If a month leaves less than the slices, they share it. Then the goals fill in his order.
+- **The balance** is the UOB account's after the last bank download. "Not set aside" still has to cover the card bill that hasn't been paid.
+- **Not yet counted:** transfers from UOB to DBS count as spending until DBS's statements are in.
+
 **Claude as his finance planner** (his idea, 2026-12-03): "run the strategies by me so i can be more informed on what options there are available, and we can try to bake that into the platform as well". Not advice: Claude lays out the options, he decides, and what he picks gets built in. It needs a deep dive, in a session of its own when he's free. It covers the long term above.
 
 **"What if" questions** he wants answered:

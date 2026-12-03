@@ -102,6 +102,32 @@ With them:
 - The strip opens each category's page, "so that we can pull up the categories quickly".
 - The ticker codes beside names were redundant: gone everywhere but the strip.
 
+## Savings, round 1 (2026-12-03): three looks for the new tab
+
+The tab from the big purchases interview (`docs/product.md`, "Planning ahead"): what he kept each month, the set-asides it fills first (the holiday, the family visit), then his goals (the wet vacuum, then the washing machine), and how much of the UOB balance is spoken for. Built on his real data, from `GET /api/plan` (`server/plan.ts`).
+
+A proof strip at the foot switches the look, and the start:
+- **December:** the pots start empty, as he chose, so everything ahead is at his pace.
+- **October (preview):** as if they'd started in October, so the two months with a bank statement fill them and the inked states show. Only for comparing looks.
+
+| | A Ledger book | B Appeal | C Schedule |
+| --- | --- | --- | --- |
+| What it is | The tabled ledger book (`docs/saved/ledger-book/`), opened at its savings pages: the abstract of what he kept each month facing the funds, a column for each pot | Each pot as a newspaper appeal's totaliser, in the paper's own type | The months ahead as a paper's forward calendar: pots down, months across |
+| What's in a pot | Each month's line: what went in, over what's in it | The ink column; month marks at the side at each month's level | Each cell: what's in it at the month's end, what went in, in four clear steps of how full (as Steps) |
+| From statements vs at his pace | Ink vs pencil, labelled at the foot (his note on the old book: label the states) | Ink vs hatched, with a key | Upright vs italic, under an "At your pace" band, with a key |
+| A pot full | Ruled off with a double rule, "Full" written in, the rest of its column struck through | "Full Jan 2027" under the tube | The cell in the darkest step, "Full" |
+| The moment | The rule-off drawn across | The columns rising | None |
+| Phone | The pages stack | Two totalisers a row | The table turns: months down, pots across |
+
+**Recommended: A.** The ledger is the right object for money set aside, with a column per fund, and pencil against ink answers "is this real or projected?" without a key to look up. It's the look he tabled for a page like this one.
+
+B and C keep The Ledger's paper. Both put the kept table and the bank split under the main part.
+
+**Round 1's notes:**
+- **The tab bar:** with a sixth tab, "Front page" reads "Front" on a phone, and the tabs are 13px there.
+- **No Guide part yet.** It comes with the look he picks, in the same commit.
+- **The proof strip is scaffolding** (`web/src/app/savings/proof.tsx`), as round 5's was. It goes, with `?from=` on `/api/plan`, once he's picked.
+
 ## The bot's replies
 
 Printed slips (picked from direction B):
