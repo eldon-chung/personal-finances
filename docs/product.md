@@ -37,7 +37,7 @@ All four, knowing it's a lot. His ideas are scattered, so this list is a startin
 
 | Kind | What he has |
 | --- | --- |
-| Banks | UOB (his main account) and DBS |
+| Banks | UOB (his main account) and DBS. DBS sees little: PayLah runs off it, and he transfers into it now and then (2026-12-03) |
 | Credit card | One, from UOB |
 | CPF | None yet |
 | Brokerage | moomoo |
@@ -52,7 +52,7 @@ All four, knowing it's a lot. His ideas are scattered, so this list is a startin
 
 **What he wants first:** to "track expenses, discourage my own spending, stick to a budget". He expects to find more he should be doing as he gets organised.
 
-**Money in:** almost all of it is his monthly salary, paid by GIRO, with a PDF payslip.
+**Money in:** almost all of it is his monthly salary, paid by GIRO, with a PDF payslip. A bonus comes in January (2026-12-03).
 
 **Money out:**
 - Mostly on the UOB card, sometimes PayLah.
@@ -131,6 +131,10 @@ His worry is that his money isn't going up.
 **Decided (2026-12-03):**
 - **The piggy banks fill from what he actually saves.** Each month, what he kept fills the goals, nearest first. Spending less fills them faster, and a month with nothing kept fills nothing. Offered and not picked: a set amount each month, whatever happens, and putting money in by hand.
 - **moomoo is the long-term pile.** It's in ETFs and would have to be sold to spend, so only what stays in UOB fills the near purchases. moomoo still counts in what he saves each month.
+- **The near goals, in order** (2026-12-03):
+  1. **The wet vacuum, about $2k,** first: it "would save me time cleaning the house".
+  2. **The washing machine, about $2k** (a Miele he's eyeing), "not soon". Now a nice-to-have: "i dont really need/want it right now".
+- **Holidays and obligatory family visits need money set aside too** (he remembered, 2026-12-03), like income tax.
 - **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
 
 **"What if" questions** he wants answered:
@@ -189,7 +193,7 @@ Read from scrambled copies only (see "How the parsers get built").
 
 **Not in it:** the wishlist, paybacks, the backlog on the bot, savings per month, net worth, moomoo, Claude's monthly review, planning, insurance claims. They come in later rounds, in the order using it suggests.
 
-**From him:** samples in `~/finance-samples` on the ODROID, copied to the OptiPlex on 2026-12-03: 3 months of UOB card statements, a UOB and a DBS bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`). A moomoo monthly statement came on 2026-12-03, on the OptiPlex.
+**From him:** samples in `~/finance-samples` on the ODROID, copied to the OptiPlex on 2026-12-03: 3 months of UOB card statements, a UOB bank statement, a payslip, and a few of UOB's SMS copied out, with the amounts and merchants changed by hand (card and PayNow. The PayNow one is a made-up copy of his real one, in `example_sms_paynow.txt`). A moomoo monthly statement came on 2026-12-03, on the OptiPlex.
 
 **How the parsers get built: from scrambled copies** (decided 2026-12-01). Claude has to see a statement's layout to write its parser, but his statements stay off Anthropic's API.
 - A script on the ODROID turns each sample into text. Every digit becomes 9 and every letter a or A, except a short list of label words (Date, Description, Amount, Balance, CR).
@@ -268,10 +272,11 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 
 **Getting data in**
 - **Statements by the bot** (his ask, 2026-12-03): "easier, since it's easier to get on my phone". The downloads are on his phone. Sending them to the bot would put whole statements on Telegram's servers. Decided (2026-12-03): he tries the Statements tab in his phone's browser first, and the bot takes them only if that's fiddly.
-- Documents so far: the UOB card and bank downloads, a DBS statement, PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
+- Documents so far: the UOB card and bank downloads, a DBS statement (to come), PayLah, his payslip (PDF), UOB's SMS, moomoo's monthly statement, and receipts for insurance claims later.
 - UOB's alert thresholds, for card and PayNow. He couldn't change them on the website or the app (2026-12-01).
 - A pending card charge that never posts (a hold that's released) stays pending for now. A later download covering its date could drop it, once one shows how UOB lists such holds.
-- PayLah top-ups, if they come from UOB, are a transfer, not spending. How he tops it up isn't known yet.
+- PayLah runs off DBS (2026-12-03). How its payments show on the DBS statement, and how that meets what he logs on the bot, needs a DBS statement to see.
+- **DBS statements are needed** for what he saves each month to be right (he agreed, 2026-12-03). No DBS sample is on either server yet (checked 2026-12-03), so there's no parser.
 
 **Insurance claims**
 - Which insurers and which claim forms or portals? What does a claim need, and which part hurts most today: collecting receipts, filling the forms, or tracking what's been paid?
