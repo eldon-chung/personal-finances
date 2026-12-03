@@ -4,32 +4,26 @@ Personal finances: a platform Eldon is building with Claude to track his spendin
 
 **Status (2026-12-03):**
 - **The first slice's plumbing runs at `https://ledger.lyena.top`**, on the OptiPlex since 2026-12-03 (on the ODROID before): parsers, import and matching, Claude's categorising, the bot and the API, with his card and bank downloads imported.
-- **The screen, "The Ledger", has had six design rounds** (`docs/design.md`), along with the bot's slip replies. He's content with it for now ("ok good", 2026-12-03). It's committed but not deployed until he says so, so the running app still has the bare upload page.
+- **The screen, "The Ledger", has had six design rounds** (`docs/design.md`), along with the bot's slip replies. He's content with it for now ("ok good", 2026-12-03). **Deployed 2026-12-03 10:37**, with his confirming from the design session (the design database became the live one).
 
 What it's for, what's decided and the open questions are in `docs/product.md`. Samples are in `~/finance-samples`, with scrambled copies in `~/finance-samples/scrambled`.
 
 ## Next sessions
 
-1. **The big purchases page, with what he saves each month.** His next step (2026-12-03: "tomorrow we work on the new big feature"), in a new chat. Check with him that this is the feature he means.
+1. **The big purchases page, with what he saves each month.** He confirmed it's the feature he meant (2026-12-03), and chose to deploy first (done, step 2).
    - What's written: `docs/product.md`, under "Planning ahead" (the page, his idea of 2026-12-03, and the what-ifs he agreed to), "Savings" (what's left in UOB plus what goes to moomoo, worked out as what came in minus what went out) and "Investments" (moomoo).
-   - **Ask first: deploy before it, or build on `data/design`?** The docs planned the page after the first slice is deployed, since it needs what he saves each month.
-     - Recommend deploying first (step 2), so what he confirms from now on lands in the live data.
    - **Interview before building** (the method below), one area at a time:
      1. What he's saving toward now: a real, recent episode, and how he'd know he's on track.
      2. Then savings per month: what counts as coming in (his salary, in the UOB download). Transfers between UOB and DBS aren't income, and no DBS data is in yet.
    - **Then design, breadth first.** One direction is the tabled ledger book (`docs/saved/ledger-book/`, with its README), on a new tab, as he suggested when he tabled it.
-2. **Deploy, only when he says.**
-   - Deploying migrates the live database (Claude's guesses, mixed payees, kept statements, and migration 4, which files each charge with a guess under it), replaces the bare page, and switches the bot to the slips.
-   - **His confirming is only in `data/design`.** As of 2026-12-03 he had confirmed 116 charges there, and it holds 167 payee rules against 115 live. Both databases end at charge id 707, so the live one has nothing newer.
-   - So make the design database the live one, instead of copying the guesses over by id:
-     1. Stop the container.
-     2. Check that the live database's newest charge id is still 707. If it isn't, copy the newer charges across first.
-     3. Copy each database out with `vacuum into`, since the design database has a WAL. Keep the live one's copy as the backup.
-     4. Put the design copy at `/drive/finances/finances.db`.
-     5. Rebuild and start the container.
-   - His two imports have no kept PDF; uploading the same downloads again on Statements links their charges and adds nothing twice.
-   - Then check the slips' bars on his phone (an open question in `docs/product.md`).
+2. **Deployed 2026-12-03 10:37** (image `4c481a9f…`). How it went:
+   - The live database still ended at charge 707, so the design database became the live one: integrity ok, schema 4, 707 charges, 116 he confirmed, 167 payee rules.
+   - The live database before is `/drive/finances/backups/before-ledger-2026-12-03.db` (that name escapes the app's pruning of `finances-*.db`). The old image is kept as `finances:2026-12-01`. To roll back: stop, put that file back as `finances.db`, and start with `image: finances:2026-12-01`.
+   - Still to do with him:
+     - Check the slips' bars on his phone (an open question in `docs/product.md`).
+     - Optionally, upload his two downloads again on Statements. Their imports have no kept PDF; uploading links their charges and adds nothing twice.
 3. **More design rounds on The Ledger,** whenever he has comments (`docs/design.md`, which has each round and his picks).
+   - `data/design` stopped at the deploy (2026-12-03), and the live data moves on from there. Before a round, refresh it from the live database with `vacuum into` (safe while the app runs). Never copy the other way again.
    - Start both servers: `DATA_DIR=data/design npm run dev:server`, then `WEB_HOST=100.74.124.112 npm run dev:web`. He looks at `http://eldon-optiplex5060:5181/?today=2026-11-24` on his desktop and phone.
    - Writes there land in `data/design`: a copy of the live data with Claude's guesses for the 209 charges it was unsure of, and his confirming since. `data/design/finances.before-round5.db` is that copy as it was before round 5 filed them.
    - The rounds:
@@ -50,7 +44,7 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 | The screen | `WEB_HOST=100.74.124.112 npm run dev:web` serves it on the tailnet at `http://eldon-optiplex5060:5181/`, proxying `/api` to the development server, so he can look from his desktop or phone. `?dry` keeps changes in memory (for screenshots), and `?today=2026-11-24` is the dev clock. `npm run build` builds it into `web/dist`, which the app serves when `WEB_DIST` is set (the image does) |
 | Screenshots | In Firefox, his browser, through `puppeteer-core` with `/usr/bin/firefox-esr` (WebDriver BiDi). Install it in the session's scratchpad, not the repo |
 | His real documents | `node tools/check.ts FILE...` runs the parsers and prints only counts and pass/fail; `node tools/import.ts DB FILE...` imports, printing counts. Line numbers they print match the scrambled copy's |
-| The running app | `docker compose -f deploy/compose.yml up -d --build` (`eldon` is in the `docker` group). **Without `--build` until he says to deploy:** the running image is `finances:local` from 2026-12-01 22:00, moved as is from the ODROID; rebuilding from `main` would deploy The Ledger. Data in `/drive/finances` (on the SSD until the OptiPlex's ZFS pool is set up, then the dataset `data/finances`; nas-docs' `plans/optiplex-zfs-backups-and-ledger.md`), port `127.0.0.1:8098`, Caddy's site `ledger.lyena.top`. Keys in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (`tools/bot-chat.ts` finds it), `ANTHROPIC_API_KEY` (his first lasts 30 days: **renew by 2026-12-31**), `PAGE_URL`. Check with `curl -s https://ledger.lyena.top/api/health` |
+| The running app | `docker compose -f deploy/compose.yml up -d --build` (`eldon` is in the `docker` group). Rebuilding deploys `main`, so only when he says. Data in `/drive/finances` (on the SSD until the OptiPlex's ZFS pool is set up, then the dataset `data/finances`; nas-docs' `plans/optiplex-zfs-backups-and-ledger.md`), port `127.0.0.1:8098`, Caddy's site `ledger.lyena.top`. Keys in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (`tools/bot-chat.ts` finds it), `ANTHROPIC_API_KEY` (his first lasts 30 days: **renew by 2026-12-31**), `PAGE_URL`. Check with `curl -s https://ledger.lyena.top/api/health` |
 | One-time box setup | In nas-docs: `optiplex/scripts/add-ledger-site.sh` (the Caddy site, `/drive/finances`) and `setup-zfs-and-backups.sh` (the dataset). The ODROID's old `deploy/odroid-setup.sh` is gone; git has it |
 
 ## Where it lives
