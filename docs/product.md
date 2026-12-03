@@ -85,7 +85,7 @@ The regrets are considered purchases for hobbies, not a daily drip. "Too many th
 - **The bot speaks only when it needs him:** when it can't tell a charge's category, and when a payback arrives. Not for every charge.
 - **He logs on the bot what the SMS don't cover,** such as PayLah. After he logs a payment, it tells him what's left in that category. He can also ask it at any time how much is left. He pulls these numbers when he wants them. The bot doesn't push them.
 
-**Income tax sits outside the caps** (2026-12-01). Money is set aside toward it each month, like a planned purchase, so the bill doesn't land on one month's savings.
+**Income tax sits outside the caps** (2026-12-01). He pays it by monthly GIRO (2026-12-03), so it's a regular bill and needs nothing set aside. (On 2026-12-01 the plan was to set money aside toward it each month.)
 
 **Fixed costs:** rent by GIRO. The phone plan, subscriptions and the Great Eastern premium are on the card. Transport varies, so it isn't fixed.
 
@@ -135,10 +135,23 @@ His worry is that his money isn't going up.
   1. **The wet vacuum, about $2k,** first: it "would save me time cleaning the house".
   2. **The washing machine, about $2k** (a Miele he's eyeing), "not soon". Now a nice-to-have: "i dont really need/want it right now".
 - **Holidays and obligatory family visits need money set aside too** (he remembered, 2026-12-03), like income tax. One holiday and one family visit a year, each at mid-year or year-end.
-- **The set-asides fill first** (2026-12-03): income tax, the holiday and the family visit each take a slice of what he saves every month, sized to be ready when due. What's left fills the vacuum, then the washing machine, so a want never eats into an obligation. Offered and not picked: one queue in an order he sets.
+- **The trips: "maybe 3k for the trip?"** (2026-12-03). Whether that's each or both together is still to ask.
+- **The set-asides fill first** (2026-12-03): the holiday and the family visit each take a slice of what he saves every month, sized to be ready when due. What's left fills the vacuum, then the washing machine, so a want never eats into an obligation. Offered and not picked: one queue in an order he sets.
+- **The piggy banks start from zero in December** (2026-12-03): only what he saves from now on fills them. Offered and not picked: from today's UOB balance (Claude's recommendation), or an amount he picks.
 - **A trip is marked by its dates on the bot** ("trip 12–19 Mar"; "sounds good to me", 2026-12-03). Charges in those days, except fixed costs, come out of the holiday money instead of food or discretionary. Offered and not picked: a Holidays category he files into one by one.
 - **The look:** he thinks the tabled ledger book "thematically" fits this page (2026-12-03), as he'd suggested when he tabled it.
+- **Can a discretionary buy come out of a piggy bank?** He asked (2026-12-03): "if i make discretionary spends should/could we alos draw from the piggy bank?" It partly happens already: the goals fill from what's left after spending, so an extra dollar spent is a dollar not put in that month. Still open: taking from what's already in.
 - **Long-term planning is new to him:** "i dont know how to do proper long term financial palnning, so i dont know how to answer this" (asked whether the home and retirement get piggy banks now). So the page starts with the near purchases and income tax, and the long term gets its own session later, where Claude helps him work it out.
+
+**The page's first slice** (agreed 2026-12-03), on a new tab:
+- what he saved each month: money in minus money out on UOB, with moomoo counted as saved;
+- the set-asides, the holiday and the family visit, each with its yearly amount, its slice each month and how full it is;
+- the piggy banks, the vacuum then the washing machine, filling from what's left, with when each fills at his current pace;
+- his UOB balance split into set aside, in the piggy banks and free.
+
+Not in it: marking trips on the bot (well before mid-year), DBS (once its statement is in), the what-ifs, and the long term.
+
+**Claude as his finance planner** (his idea, 2026-12-03): "run the strategies by me so i can be more informed on what options there are available, and we can try to bake that into the platform as well". Not advice: Claude lays out the options, he decides, and what he picks gets built in. It needs a deep dive, in a session of its own when he's free. It covers the long term above.
 
 **"What if" questions** he wants answered:
 - what the moomoo money grows to;
@@ -268,7 +281,9 @@ Settled in the stack session. Eldon decided where it runs, the bot, the texts an
 - CPF, once he has it.
 
 **Planning ahead**
-- Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it gets its own session, with Claude helping him work it out.
+- Rough timing for the home, and the retirement age he has in mind. He doesn't know yet how to plan for the long term (2026-12-03), so it waits for the planner session (above).
+- Whether a discretionary buy can come out of what's already in a piggy bank (his question, 2026-12-03).
+- The trips' $3k: each, or both together.
 
 **The bot**
 - Its bars are block characters (█░). Whether his phone's Telegram font draws them the same width as the slip's letters isn't checked yet.

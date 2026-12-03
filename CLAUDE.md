@@ -10,12 +10,11 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
 
 ## Next sessions
 
-1. **The big purchases page, with what he saves each month.** He confirmed it's the feature he meant (2026-12-03), and chose to deploy first (done, step 2).
-   - What's written: `docs/product.md`, under "Planning ahead" (the page, his idea of 2026-12-03, and the what-ifs he agreed to), "Savings" (what's left in UOB plus what goes to moomoo, worked out as what came in minus what went out) and "Investments" (moomoo).
-   - **Interview before building** (the method below), one area at a time:
-     1. What he's saving toward now: a real, recent episode, and how he'd know he's on track.
-     2. Then savings per month: what counts as coming in (his salary, in the UOB download). Transfers between UOB and DBS aren't income, and no DBS data is in yet.
-   - **Then design, breadth first.** One direction is the tabled ledger book (`docs/saved/ledger-book/`, with its README), on a new tab, as he suggested when he tabled it.
+1. **The big purchases page, with what he saves each month.** The interview is done (2026-12-03) and he agreed the first slice: `docs/product.md`, "Planning ahead", has his answers, the decisions and the slice.
+   - **Next: design, breadth first.** Three or four directions for the new tab on his real data, with the tabled ledger book (`docs/saved/ledger-book/`, with its README) as the lead one: he thinks it "thematically" fits.
+   - The piggy banks start from zero in December, so they're empty at first. Show when each fills at his pace (October and November's savings) until December's are in. His UOB bank download covers only October and November; he can upload a newer one on Statements.
+   - Ask him first: the trips' $3k (each, or both together), and whether a discretionary buy can come out of what's already in a piggy bank (both in "Open questions").
+   - DBS: he'll put a statement in `~/finance-samples` later. None is on either server yet, so there's no parser.
 2. **Deployed 2026-12-03 10:37** (image `4c481a9f…`). How it went:
    - The live database still ended at charge 707, so the design database became the live one: integrity ok, schema 4, 707 charges, 116 he confirmed, 167 payee rules.
    - The live database before is `/drive/finances/backups/before-ledger-2026-12-03.db` (that name escapes the app's pruning of `finances-*.db`). The old image is kept as `finances:2026-12-01`. To roll back: stop, put that file back as `finances.db`, and start with `image: finances:2026-12-01`.
@@ -32,8 +31,9 @@ What it's for, what's decided and the open questions are in `docs/product.md`. S
      - Round 5: Claude files every charge; Unconfirmed by section, with Confirm all; Limits in figures; a page for each category.
      - Round 6 (2026-12-03): that page's month chart (Lines) and every-day table (Steps); a bar above each Unconfirmed section; the strip opens a category's page.
    - Three versions of a part side by side used a proof strip, which is now removed (git has `web/src/app/proof.tsx`).
-4. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
-5. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
+4. **Claude as his finance planner** (his idea, 2026-12-03; `docs/product.md`, "Planning ahead"): a deep dive when he's free. Lay out the strategies so he knows his options (not advice), he decides, and what he picks goes into the platform. It covers the long term (the home, retirement), which he doesn't know how to plan yet.
+5. **The MCP server** in the same app (`docs/product.md`, "The stack"): look up spending, fix categories, add an entry. Claude's changes beyond categories wait for his OK on the bot.
+6. **Open with him:** the Health and Tax categories Claude added, and anything in "Open questions".
 
 ## Running it
 
